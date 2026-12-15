@@ -1,0 +1,84 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/deck.mjs": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/session",
+      "destination": "/api/deck?route=api/session"
+    },
+    {
+      "source": "/api/sync",
+      "destination": "/api/deck?route=api/sync"
+    },
+    {
+      "source": "/api/preferences",
+      "destination": "/api/deck?route=api/preferences"
+    },
+    {
+      "source": "/api/export",
+      "destination": "/api/deck?route=api/export"
+    },
+    {
+      "source": "/api/public",
+      "destination": "/api/deck?route=api/public"
+    },
+    {
+      "source": "/api/discover",
+      "destination": "/api/deck?route=api/discover"
+    },
+    {
+      "source": "/api/delete",
+      "destination": "/api/deck?route=api/delete"
+    },
+    {
+      "source": "/api/disconnect",
+      "destination": "/api/deck?route=api/disconnect"
+    },
+    {
+      "source": "/api/logout",
+      "destination": "/api/deck?route=api/logout"
+    },
+    {
+      "source": "/auth/github",
+      "destination": "/api/deck?route=auth/github"
+    },
+    {
+      "source": "/auth/github/callback",
+      "destination": "/api/deck?route=auth/github/callback"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/deck?route=health"
+    },
+    {
+      "source": "/((?!api/|auth/|assets/|deck.svg).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com https://github.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        }
+      ]
+    }
+  ]
+}

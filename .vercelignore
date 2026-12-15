@@ -1,0 +1,11 @@
+.env
+.env.*
+*.sqlite*
+*.log
+*.zip
+*.bundle
+*.pem
+*.key
+.playwright/
+node_modules/
+dist/
