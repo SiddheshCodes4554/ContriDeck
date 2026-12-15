@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Github } from 'lucide-react'
-import '@fontsource/barlow-condensed/600.css'
-import '@fontsource/barlow-condensed/700.css'
+import '@fontsource/bricolage-grotesque/600.css'
+import '@fontsource/bricolage-grotesque/700.css'
+import '@fontsource/bricolage-grotesque/800.css'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/500.css'
 import '@fontsource/instrument-sans/600.css'
@@ -11,10 +12,12 @@ import '@fontsource/ibm-plex-mono/600.css'
 import { Modal } from './ui'
 import Navigation from './landing/components/Navigation'
 import Hero from './landing/components/Hero'
-import StorySequence from './landing/components/StorySequence'
-import LifecycleFrame from './landing/components/LifecycleFrame'
-import LookupFrame from './landing/components/LookupFrame'
-import ClosingScene from './landing/components/ClosingScene'
+import CoralRouter from './landing/components/CoralRouter'
+import CopperLifecycle from './landing/components/CopperLifecycle'
+import CobaltCapabilities from './landing/components/CobaltCapabilities'
+import CobaltLookup from './landing/components/CobaltLookup'
+import FolderFooter from './landing/components/FolderFooter'
+import { useRevealObserver } from './landing/motion/useMotion'
 import './home.css'
 
 const info: Record<string, [string, string][]> = {
@@ -84,6 +87,8 @@ export default function Home({
   )
   const route = location.pathname.slice(1)
 
+  useRevealObserver(route)
+
   useEffect(() => {
     const hash = location.hash.slice(1)
     if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' })
@@ -149,7 +154,7 @@ export default function Home({
 
       {Object.hasOwn(info, route) ? (
         <main id="main-content">
-          <article className="ed-legal">
+          <article className="mk-legal">
             <h1>{route[0].toUpperCase() + route.slice(1)}</h1>
             {info[route].map(([a, b]) => (
               <section key={a}>
@@ -157,7 +162,7 @@ export default function Home({
                 <p>{b}</p>
               </section>
             ))}
-            <a className="ed-btn-primary" href="/demo">
+            <a className="mk-btn-ink" href="/demo">
               Explore demo <ArrowRight />
             </a>
           </article>
@@ -165,13 +170,14 @@ export default function Home({
       ) : (
         <main id="main-content">
           <Hero user={user} busy={busy} onConnect={connect} />
-          <StorySequence />
-          <LifecycleFrame />
-          <LookupFrame />
+          <CoralRouter />
+          <CopperLifecycle />
+          <CobaltCapabilities />
+          <CobaltLookup />
         </main>
       )}
 
-      <ClosingScene user={user} busy={busy} onConnect={connect} />
+      <FolderFooter user={user} busy={busy} onConnect={connect} />
 
       {modal && (
         <Modal close={() => set('')}>

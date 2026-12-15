@@ -1,7 +1,19 @@
-import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowRight, Github } from 'lucide-react'
-import { anchorItem } from '../data/storyData'
-import { useReducedMotion } from '../motion/useMotion'
+import { useState } from 'react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CircleCheck,
+  CircleX,
+  GitBranch,
+  Github,
+  GitMerge,
+  GitPullRequest,
+  Inbox,
+  MessageSquareText,
+  TriangleAlert,
+} from 'lucide-react'
+import { assess, ago } from '../../engine'
+import { heroStageModules } from '../data/storyData'
 
 export default function Hero({
   user,
@@ -12,104 +24,155 @@ export default function Hero({
   busy: boolean
   onConnect: () => void
 }) {
-  const reduced = useReducedMotion()
-  const [shifted, setShifted] = useState(reduced)
-
-  useEffect(() => {
-    if (reduced) {
-      setShifted(true)
-      return
-    }
-    const timer = setTimeout(() => setShifted(true), 420)
-    return () => clearTimeout(timer)
-  }, [reduced])
-
-  const excerpt =
-    anchorItem.events?.[0]?.text.replace(/^CHANGES_REQUESTED - /, '') ||
-    'Please cover the case where the segment is invalidated during navigation.'
+  const [selectedModId, setSelectedModId] = useState<string>('inbox')
+  const activeMod =
+    heroStageModules.find((m) => m.id === selectedModId) || heroStageModules[0]
+  const activeAssess = assess(activeMod.item)
 
   return (
-    <section className="ed-hero" aria-labelledby="ed-hero-title">
-      <div className="ed-wrap">
-        <div className="ed-hero-spread">
-          <div className="ed-hero-left">
-            <h1 id="ed-hero-title" className="ed-h1">
-              You opened
-              <br />
-              the PR.
-              <br />
-              <span>Then what?</span>
-            </h1>
-            <p className="ed-lead">
-              Track reviews, failing checks, and assigned issues across the GitHub projects you
-              contribute to. See what needs your attention when you sit down to work.
-            </p>
+    <section className="mk-hero" aria-labelledby="mk-hero-title">
+      <div className="mk-wrap">
+        <div className="mk-hero-copy">
+          <div className="mk-hero-eyebrow">
+            <span className="mk-live-pill">
+              <span className="mk-dot" aria-hidden="true" />
+              Public GitHub Contribution Workspace
+            </span>
+          </div>
 
-            <div className="ed-hero-actions">
-              <a href="#story" className="ed-btn-primary">
-                See what needs a reply <ArrowDown />
-              </a>
-              <button
-                type="button"
-                className="ed-btn-secondary"
-                onClick={onConnect}
-                disabled={busy}
-              >
-                <Github />
-                {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect GitHub'}
-              </button>
+          <h1 id="mk-hero-title" className="mk-h1">
+            You opened
+            <span className="mk-sticker coral" aria-hidden="true">
+              <GitPullRequest />
+            </span>
+            the PR.
+            <br />
+            Keep
+            <span className="mk-sticker gold" aria-hidden="true">
+              <MessageSquareText />
+            </span>
+            track of
+            <span className="mk-sticker cobalt" aria-hidden="true">
+              <GitMerge />
+            </span>
+            what’s next.
+          </h1>
+
+          <p className="mk-hero-sub">
+            Track review requests, failing CI checks, merge conflicts, and assigned issues across all
+            your public GitHub repositories in one organized desk—without drowning in notifications.
+          </p>
+
+          <div className="mk-hero-ctas">
+            <a href="#router" className="mk-btn-ink-lg">
+              Explore live router <ArrowRight />
+            </a>
+            <button
+              type="button"
+              className="mk-btn-paper-lg"
+              onClick={onConnect}
+              disabled={busy}
+            >
+              <Github />
+              {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect GitHub'}
+            </button>
+          </div>
+
+          <div className="mk-hero-sublinks">
+            <a href="/demo">
+              Open interactive demo <ArrowUpRight />
+            </a>
+            <a href="#lookup">
+              Look up a public @username <ArrowRight />
+            </a>
+          </div>
+        </div>
+
+        {/* CENTERPIECE INTERACTIVE APPLICATION STAGE (Inspired by Reference 1) */}
+        <div className="mk-stage-frame" aria-label="Interactive workspace preview">
+          <div className="mk-stage-left">
+            <div className="mk-stage-topbar">
+              <div className="mk-stage-brand">
+                <span className="mk-mono">contriDeck · Sample Workspace</span>
+              </div>
+              <div className="mk-stage-tabs">
+                <span className="active">Action Inbox</span>
+                <span>Analytics</span>
+                <span>Discover</span>
+              </div>
             </div>
 
-            <div className="ed-hero-alt-links">
-              <a href="/demo">
-                Open full demo <ArrowRight />
-              </a>
-              <a href="#lookup">
-                Look up a public profile <ArrowRight />
-              </a>
+            <div className="mk-stage-grid" role="tablist" aria-label="Workspace modules">
+              {heroStageModules.map((mod) => {
+                const isSelected = mod.id === activeMod.id
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`mk-mod-card tone-${mod.tone} ${isSelected ? 'selected' : ''}`}
+                    onClick={() => setSelectedModId(mod.id)}
+                  >
+                    <div className="mk-mod-visual">
+                      <span className="mk-mod-pill">{mod.count}</span>
+                      <div className="mk-mod-icon">
+                        {mod.id === 'inbox' ? (
+                          <Inbox />
+                        ) : mod.id === 'ci' ? (
+                          <CircleX />
+                        ) : mod.id === 'conflicts' ? (
+                          <TriangleAlert />
+                        ) : mod.id === 'assigned' ? (
+                          <GitBranch />
+                        ) : mod.id === 'waiting' ? (
+                          <GitPullRequest />
+                        ) : (
+                          <CircleCheck />
+                        )}
+                      </div>
+                    </div>
+                    <div className="mk-mod-body">
+                      <strong>{mod.label}</strong>
+                      <span className="mk-mono">
+                        {mod.item.repo} #{mod.item.number}
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          <div className="ed-hero-right">
-            <figure className="ed-anchor-plate" aria-label="Sample pull request state change">
-              <div className="ed-plate-top">
-                <span className="ed-mono">{anchorItem.repo}</span>
-                <span className="ed-mono">#{anchorItem.number}</span>
-              </div>
+          {/* Right Docked Evidence Inspector */}
+          <aside className="mk-stage-drawer" aria-label="Selected module evidence">
+            <div className="mk-drawer-head">
+              <span className="mk-mono">EVIDENCE INSPECTOR</span>
+              <span className="mk-drawer-badge">{activeAssess.priority}</span>
+            </div>
 
-              <svg
-                className={`ed-anchor-svg ${shifted ? 'drawn' : ''}`}
-                viewBox="0 0 320 26"
-                fill="none"
-                aria-hidden="true"
-              >
-                <line x1="0" y1="13" x2="320" y2="13" stroke="#CCC7BA" strokeWidth="1.5" />
-                <path
-                  className="ed-connector-draw"
-                  d="M 8 13 L 296 13"
-                  stroke="#C63520"
-                  strokeWidth="2"
-                />
-                <circle cx="8" cy="13" r="3.5" fill="#181816" />
-                <circle cx="296" cy="13" r="4.5" fill={shifted ? '#C63520' : '#605E55'} />
-              </svg>
+            <div className="mk-drawer-bubble">
+              <span className="mk-mono">
+                {activeMod.item.repo} #{activeMod.item.number} · {ago(activeMod.item.updated)}
+              </span>
+              <h3>{activeMod.item.title}</h3>
+              <p>
+                {activeMod.item.events?.[0]?.text.replace(/^CHANGES_REQUESTED - /, '') ||
+                  activeMod.note}
+              </p>
+            </div>
 
-              <div className="ed-plate-status-row">
-                <span className="ed-mono ed-status-from">Awaiting review</span>
-                <span className="ed-mono ed-status-arrow" aria-hidden="true">→</span>
-                <span className={`ed-mono ed-status-to ${shifted ? 'active' : ''}`}>
-                  Changes requested
-                </span>
-              </div>
+            <div className="mk-drawer-next">
+              <span className="mk-mono">SUGGESTED ACTION</span>
+              <p>{activeAssess.next}</p>
+            </div>
 
-              <h2 className="ed-plate-title">{anchorItem.title}</h2>
-
-              <blockquote className="ed-plate-excerpt">
-                “{excerpt}”
-                <cite className="ed-mono">— @sam, reviewer · illustrative sample</cite>
-              </blockquote>
-            </figure>
-          </div>
+            <div className="mk-drawer-footer">
+              <a href={activeMod.route} className="mk-drawer-link">
+                Inspect in full demo <ArrowUpRight />
+              </a>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
