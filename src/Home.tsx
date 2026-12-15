@@ -1,75 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
   Github,
-  ShieldCheck,
   Search,
   Menu,
-  PanelLeft,
-  ChevronRight,
-  Bell,
-  RefreshCw,
+  X,
+  GitBranch,
+  Play,
+  Layers,
+  Compass,
+  BookMarked,
+  Inbox,
+  Target,
+  ChartNoAxesCombined,
+  GraduationCap,
+  CircleHelp,
+  Plus,
 } from 'lucide-react'
-import { Brand, nav, Overview, Modal } from './ui'
-import { seed } from './demo'
-import type { Props } from './types'
-const sample = seed()
-function Landscape() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext('2d')!
-    function draw() {
-      const w = canvas.offsetWidth,
-        h = canvas.offsetHeight,
-        d = Math.min(2, devicePixelRatio)
-      canvas.width = w * d
-      canvas.height = h * d
-      ctx.scale(d, d)
-      const rand = (i: number) => Math.abs(Math.sin(i * 78.234) * 7543.42) % 1
-      for (let i = 0; i < w * 0.34; i++) {
-        const x = rand(i) * w,
-          y = rand(i + 945) * h
-        ctx.fillStyle = 'rgba(191,183,255,' + (0.14 + 0.58 * rand(i + 43)) + ')'
-        const r = rand(i + 120) * 1.5 + 0.4
-        ctx.fillRect(x, y, r, r)
-      }
-      for (let side = 0; side < 2; side++) {
-        ctx.save()
-        if (side) {
-          ctx.translate(w, 0)
-          ctx.scale(-1, 1)
-        }
-        const width = w * 0.53
-        for (let j = 0; j < 62; j++) {
-          ctx.beginPath()
-          const z = j / 61
-          for (let x = -1; x < width; x += 3) {
-            const t = x / width,
-              y =
-                h *
-                (0.48 +
-                  0.48 * t +
-                  0.45 * z +
-                  0.09 * Math.sin(9 * t - 3 * z + side * 2) +
-                  0.055 * Math.cos(16 * t + 4 * z + side * 2) -
-                  0.09 * Math.exp(-((t - 0.21) ** 2) / 0.012))
-            ctx.lineTo(x, y)
-          }
-          ctx.lineWidth = 0.8
-          ctx.strokeStyle = 'rgba(151,126,255,' + (0.55 - 0.46 * z) + ')'
-          ctx.stroke()
-        }
-        ctx.restore()
-      }
-    }
-    draw()
-    window.addEventListener('resize', draw)
-    return () => window.removeEventListener('resize', draw)
-  }, [])
-  return <canvas aria-hidden ref={ref} />
-}
+import { Brand, Modal } from './ui'
+import NightSky from './NightSky'
+import WorkspaceTour from './WorkspaceTour'
+import './home.css'
 const info: Record<string, [string, string][]> = {
   privacy: [
     [
@@ -153,18 +105,16 @@ export default function Home({
       location.search.includes('error=') ? 'error' : location.search.includes('pair=1') ? 'setup' : '',
     ),
     [menu, toggle] = useState(false)
-  const route = location.pathname.slice(1),
-    go = (s: string) => location.assign('/demo/' + s)
-  const p: Props = {
-    page: 'overview',
-    login: 'alex',
-    demo: true,
-    go,
-    prefs: {},
-    items: sample,
-    save: () => {},
-    open: (i) => go('?item=' + i.id),
-  }
+  const route = location.pathname.slice(1)
+  useEffect(() => {
+    const closeMenu = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') toggle(false)
+    }
+    window.addEventListener('keydown', closeMenu)
+    const hash = location.hash.slice(1)
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' })
+    return () => window.removeEventListener('keydown', closeMenu)
+  }, [])
   const connect = () =>
     user
       ? location.assign('/app')
@@ -193,24 +143,35 @@ export default function Home({
   )
   return (
     <div className="home">
-      <header>
+      <header className="landing-nav">
         <Brand />
-        <nav className={menu ? 'show' : ''}>
+        <nav
+          id="landing-links"
+          aria-label="Main"
+          className={menu ? 'show' : ''}
+          onClick={() => toggle(false)}
+        >
+          <a href="/#product">Product</a>
           <a href="/#features">Features</a>
-          <a href="/demo">Live demo</a>
-          <a href="/changelog">Changelog</a>
-          <a href="/help">Help</a>
+          <a href="/#faq">FAQ</a>
+          <a href="https://github.com/SiddheshCodes4554/ContriDeck" target="_blank" rel="noopener noreferrer">
+            GitHub <ArrowUpRight />
+          </a>
         </nav>
-        <button className="btn" onClick={connect}>
-          <Github />
-          {user ? 'Workspace' : 'Sign in'}
-          <ArrowUpRight />
+        <button className="btn login" onClick={connect} disabled={busy}>
+          {user ? 'Workspace' : 'Sign in'} <ArrowUpRight />
         </button>
-        <button className="mobile icon" aria-label="Navigation" onClick={() => toggle(!menu)}>
-          <Menu />
+        <button
+          className="mobile icon"
+          aria-label="Navigation"
+          aria-expanded={menu}
+          aria-controls="landing-links"
+          onClick={() => toggle(!menu)}
+        >
+          {menu ? <X /> : <Menu />}
         </button>
       </header>
-      {info[route] ? (
+      {Object.hasOwn(info, route) ? (
         <article>
           <h1>{route[0].toUpperCase() + route.slice(1)}</h1>
           {info[route].map(([a, b]) => (
@@ -224,105 +185,156 @@ export default function Home({
           </a>
         </article>
       ) : (
-        <>
-          <div className="hero">
-            <Landscape />
+        <main>
+          <section className="hero" aria-labelledby="hero-title">
+            <NightSky />
             <div className="pitch">
-              <h1>
-                Your open source work,
+              <div className="kicker">
+                <GitBranch /> Open source contribution tracker
+              </div>
+              <h1 id="hero-title">
+                Every repo.
                 <br />
-                <em>all in one place.</em>
+                <em>One inbox.</em>
               </h1>
               <p>
-                Track pull requests, triage feedback, and discover your next contribution across every GitHub
-                repository.
+                Track pull requests, catch failing checks, and see which reviews need a reply across all your
+                GitHub projects.
               </p>
               <div className="row ctas">
-                <button className="btn primary" onClick={connect}>
+                <button className="btn primary" onClick={connect} disabled={busy}>
                   <Github />
                   {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect with GitHub'}
                 </button>
                 <a href="/demo" className="btn">
-                  Explore demo <ArrowRight />
+                  <Play />
+                  Explore demo
                 </a>
               </div>
               <button className="lookup" onClick={() => set('lookup')}>
-                <Search size={14} /> Look up a public profile
+                <Search />
+                Look up a public profile
+                <ArrowRight />
               </button>
             </div>
-          </div>
-          <div className="frame">
-            <div className="preview workspace">
-              <aside>
-                <Brand />
-                {nav.slice(0, 9).map(([s, l, Icon], i) => (
-                  <div key={s}>
-                    {[0, 5].includes(i) && <label>{i ? 'Intelligence' : 'Workspace'}</label>}
-                    <a href={'/demo/' + s} className={i ? '' : 'selected'}>
-                      <Icon />
-                      {l}
-                      {i === 1 && <span className="count">5</span>}
-                    </a>
-                  </div>
-                ))}
-              </aside>
-              <main>
-                <div className="top">
-                  <PanelLeft />
-                  Workspace <ChevronRight /> <b>Overview</b>
-                  <span className="spacer" />
-                  <span className="badge">Demo data</span>
-                  <Search />
-                  <Bell />
-                  <span className="avatar">AM</span>
-                </div>
-                <div className="content">
-                  <div className="heading">
-                    <h2>Overview</h2>
-                    <span className="spacer" />
-                    <span className="muted row">
-                      <RefreshCw /> Sample workspace
-                    </span>
-                  </div>
-                  <Overview {...p} />
-                </div>
-              </main>
-            </div>
-          </div>
-          <section id="features">
-            <h2>A clearer view of your contributions</h2>
-            <div className="features">
-              {[1, 2, 4, 5, 6, 9].map((n, j) => {
-                const [s, l, Icon] = nav[n]
-                return (
-                  <a key={s} href={'/demo/' + s}>
-                    <Icon className="accent" />
-                    <h3>{l}</h3>
-                    <p>
-                      {
-                        [
-                          'See what needs a reply, a fix or a follow-up.',
-                          'Keep review decisions, checks and conflicts distinct.',
-                          'Follow the projects you care about and keep private notes.',
-                          'Search public issues and save promising work.',
-                          'Compare outcomes across repositories and time periods.',
-                          'Track organization research, milestones and proposal notes.',
-                        ][j]
-                      }
-                    </p>
-                  </a>
-                )
-              })}
-            </div>
-            <p className="row">
-              <ShieldCheck /> Public contributions only. No automated posting. Export or delete your data at
-              any time.
-            </p>
           </section>
-        </>
+          <WorkspaceTour />
+          <section className="landing-section" id="features">
+            <div className="kicker">
+              <Layers />
+              Contributor tools
+            </div>
+            <h2>
+              From first issue to <em>merged.</em>
+            </h2>
+            <div className="toolset">
+              {(
+                [
+                  [
+                    'discover',
+                    'Find a starting point',
+                    'Filter open issues by language, label, and assignment. Save the ones you want to investigate.',
+                    Compass,
+                  ],
+                  [
+                    'repositories',
+                    'Remember the repo rules',
+                    'Keep contribution guidelines, setup notes, and reminders beside each project.',
+                    BookMarked,
+                  ],
+                  [
+                    'inbox',
+                    'Know what needs a reply',
+                    'Separate review requests, failing checks, and conflicts from PRs waiting on a maintainer.',
+                    Inbox,
+                  ],
+                  [
+                    'goals',
+                    'Pick up where you left off',
+                    'Turn the next step into a private task with a due date. Follow up when you’re ready.',
+                    Target,
+                  ],
+                  [
+                    'analytics',
+                    'See where time goes',
+                    'Compare merge times, open work, and outcomes across your repositories.',
+                    ChartNoAxesCombined,
+                  ],
+                  [
+                    'programs',
+                    'Prepare for GSoC',
+                    'Compare organizations, plan milestones, and keep proposal notes alongside your contributions.',
+                    GraduationCap,
+                  ],
+                ] as const
+              ).map(([page, label, copy, Icon]) => (
+                <a key={page} href={'/demo/' + page}>
+                  <span>
+                    <Icon />
+                    <ArrowUpRight />
+                  </span>
+                  <h3>{label}</h3>
+                  <p>{copy}</p>
+                </a>
+              ))}
+            </div>
+          </section>
+          <section className="landing-section questions" id="faq">
+            <div>
+              <div className="kicker">
+                <CircleHelp />
+                FAQ
+              </div>
+              <h2>
+                Before you <br />
+                connect.
+              </h2>
+            </div>
+            <div>
+              {[
+                [
+                  'Can I try contriDeck without signing in?',
+                  'Yes. Explore the demo with sample data or look up a public GitHub profile. In both modes your preferences stay in this browser.',
+                ],
+                [
+                  'Which repositories can contriDeck see?',
+                  'contriDeck tracks public contributions. It imports pull requests and issues you authored, plus open issues assigned to you. Private repositories stay out of the workspace.',
+                ],
+                [
+                  'Can contriDeck change anything on GitHub?',
+                  'No. Notes, reminders, and inbox actions stay in contriDeck. You decide when to comment, push a change, or merge on GitHub.',
+                ],
+                [
+                  'How often does my inbox refresh?',
+                  'Signed-in workspaces check for updates about every 15 minutes while active. You can also start a sync from the workspace. GitHub rate limits can delay updates.',
+                ],
+                [
+                  'How do I disconnect my account?',
+                  'Open Settings to export your data, disconnect GitHub, or delete your workspace. You can also revoke authorization from GitHub settings.',
+                ],
+              ].map(([q, a]) => (
+                <details key={q}>
+                  <summary>
+                    {q}
+                    <Plus />
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+          <section className="last-call">
+            <h2>What needs your attention?</h2>
+            <button className="btn primary" onClick={connect} disabled={busy}>
+              <Github />
+              {user ? 'Open workspace' : 'Connect with GitHub'}
+            </button>
+          </section>
+        </main>
       )}
       <footer>
         <Brand />
+        <a href="/changelog">Changelog</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/help">Help</a>

@@ -90,7 +90,7 @@ export function Modal({
     </dialog>
   )
 }
-export function queue({ items, prefs: { meta = {} } }: Props) {
+export function queue({ items, prefs: { meta = {} } }: Pick<Props, 'items' | 'prefs'>) {
   return items
     .filter((i) => assess(i, meta[i.id]).owner === 'USER' && !archived(i, meta[i.id]) && !asleep(meta[i.id]))
     .sort(

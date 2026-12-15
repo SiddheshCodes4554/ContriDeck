@@ -124,6 +124,9 @@ try {
   }
   await send('Page.navigate', { url: base })
   await send('Runtime.enable')
+  const motion = (value) =>
+    send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+  await motion('no-preference')
   for (const width of [1440, 390]) {
     await send('Emulation.setDeviceMetricsOverride', {
       width,
@@ -148,11 +151,43 @@ try {
     ]) {
       await send('Page.navigate', { url: base + path })
       await until('location.pathname===' + JSON.stringify(path) + ' && !!document.querySelector("main")')
-      await wait(230)
+      if (path === '/') {
+        await until('document.querySelector(".night-art img")?.naturalWidth > 0')
+        await wait(950)
+      } else await wait(230)
       const overflow = await js('document.documentElement.scrollWidth-document.documentElement.clientWidth')
       if (overflow) errors.push(path + ' overflow ' + width + ': ' + overflow)
       if (['/', '/demo', '/demo/analytics', '/demo/programs'].includes(path))
         await snap('deck' + width + path.replaceAll('/', '_'))
+      if (path === '/') {
+        if (
+          !(await js(
+            '(()=>{const r=document.querySelector(".moon-cat").getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(".moon-cat")})()',
+          ))
+        )
+          errors.push('Cat obscured ' + width)
+        await js('document.querySelector(".moon-cat").click()')
+        await until('!!document.querySelector(".cat-love")')
+        await js('document.querySelector(".scene-control").click()')
+        await until('document.querySelector(".scene-control").ariaLabel.startsWith("Play")')
+        await js('document.querySelector(".scene-control").click()')
+        await until('document.querySelector(".scene-control").ariaLabel.startsWith("Pause")')
+        await js('document.querySelector("#product").scrollIntoView({behavior:"instant"})')
+        await wait(350)
+        await snap('tour' + width)
+        await js('document.querySelectorAll(".tour-nav button")[1].click()')
+        await until('document.querySelector(".tour-heading h3").textContent==="Action inbox"')
+        await js('document.querySelectorAll(".tour-row")[1].click()')
+        await until('document.querySelectorAll(".tour-row")[1].ariaPressed==="true"')
+        await js('document.querySelector(".tour-stat:nth-child(2)").click()')
+        await until('document.querySelector(".tour-heading h3").textContent==="Merged pull requests"')
+        await js('document.querySelector("#features").scrollIntoView({behavior:"instant"})')
+        await wait(300)
+        await snap('features' + width)
+        await motion('reduce')
+        await until('document.querySelector(".scene-control").ariaLabel.startsWith("Play")')
+        await motion('no-preference')
+      }
     }
   }
   await send('Page.navigate', { url: base + '/demo/inbox' })

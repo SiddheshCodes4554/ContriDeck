@@ -626,208 +626,6 @@ dialog .inner > form {
     opacity: 0;
   }
 }
-.home {
-  background: #090910;
-  min-height: 100vh;
-  overflow: hidden;
-}
-.home header,
-.home footer {
-  max-width: 1192px;
-  margin: auto;
-  padding: 0 26px;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  position: relative;
-  z-index: 3;
-}
-.home header nav {
-  display: flex;
-  gap: 32px;
-  font-size: 14px;
-  color: #c0bfce;
-}
-.home header .btn {
-  background: #16161f;
-  border-color: #343440;
-  padding: 8px 15px;
-}
-.home header .btn:hover {
-  background: #242430;
-}
-.home article,
-#features {
-  max-width: 1100px;
-  margin: auto;
-  padding: 80px 30px;
-}
-.home article {
-  max-width: 770px;
-  min-height: 73vh;
-}
-.home article section {
-  margin: 32px 0;
-}
-.home article p,
-#features p {
-  font-size: 16px;
-  line-height: 1.7;
-  margin-top: 10px;
-}
-.home footer {
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-}
-.home footer .brand {
-  margin-right: auto;
-}
-.hero {
-  position: relative;
-  text-align: center;
-  padding: 62px 18px 50px;
-}
-.hero canvas {
-  position: absolute;
-  inset: -80px 0 auto;
-  width: 100%;
-  height: calc(100% + 205px);
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 99%, #3e2b813d, transparent 66%),
-    radial-gradient(ellipse at 0% 75%, #5944ba32, transparent 45%),
-    radial-gradient(ellipse at 100% 80%, #5944ba30, transparent 45%);
-  mask-image: linear-gradient(transparent, #000 20%, #000 78%, transparent);
-}
-.pitch {
-  position: relative;
-}
-.pitch h1 {
-  font-size: clamp(48px, 5.65vw, 86px);
-  letter-spacing: -0.068em;
-  line-height: 1.055;
-  font-weight: 700;
-  text-wrap: balance;
-}
-.pitch em {
-  font-style: normal;
-  background: linear-gradient(96deg, #d7caff 3%, #af98ff 48%, #9275ff);
-  background-clip: text;
-  color: transparent;
-}
-.pitch p {
-  max-width: 575px;
-  font-size: clamp(16px, 1.4vw, 20px);
-  margin: 24px auto 28px;
-  line-height: 1.55;
-  color: #b8b8c9;
-  text-wrap: balance;
-}
-.ctas {
-  justify-content: center;
-  gap: 13px;
-}
-.ctas .btn {
-  font-size: 15px;
-  font-weight: 550;
-  min-height: 47px;
-  padding: 10px 21px;
-  border-radius: 8px;
-  border-color: #3a3a4c;
-  gap: 11px;
-}
-.ctas .primary {
-  border-color: #a68dff;
-  box-shadow:
-    inset 0 1px 1px #ffffff30,
-    0 3px 24px #7656e838;
-}
-.ctas .lucide {
-  height: 19px;
-  width: 19px;
-}
-.lookup {
-  font-size: 13px;
-  color: #adacc1;
-  margin-top: 18px;
-}
-.frame {
-  position: relative;
-  width: min(1140px, 92%);
-  margin: auto;
-  border: 1px solid #514774;
-  background: linear-gradient(#42356870, #18152260);
-  padding: 7px;
-  border-radius: 19px;
-  box-shadow: 0 -14px 65px #8062fd16;
-}
-.preview {
-  border-radius: 12px;
-  grid-template-columns: 200px minmax(0, 1fr);
-  overflow: hidden;
-  min-height: 0;
-  height: 558px;
-  position: relative;
-  border: 1px solid #343243;
-  mask-image: linear-gradient(#000 78%, transparent);
-}
-.preview aside {
-  position: static;
-  height: auto;
-}
-.preview .top {
-  height: 55px;
-  gap: 14px;
-}
-.preview .content {
-  padding: 20px 24px;
-}
-.preview .heading h2 {
-  font-size: 22px;
-}
-.preview .heading span {
-  font-size: 12px;
-}
-.preview .metrics button {
-  padding: 14px;
-}
-.preview .split {
-  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
-}
-.preview .lineItem,
-.preview .repoLine {
-  padding: 11px 14px;
-  gap: 9px;
-}
-.preview .lineItem .tag {
-  font-size: 10px;
-}
-.preview aside .brand {
-  height: 55px;
-}
-.features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  margin: 36px 0 48px;
-}
-.features a {
-  border-top: 1px solid var(--line);
-  padding: 24px 0;
-}
-.features h3 {
-  font-size: 19px;
-  margin-top: 10px;
-}
-#features h2 {
-  font-size: 34px;
-}
-.features svg.lucide {
-  width: 24px;
-  height: 24px;
-}
 @media (min-width: 851px) {
   .collapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -837,13 +635,10 @@ dialog .inner > form {
   }
 }
 @media (max-width: 1160px) {
-  .split,
-  .preview .split {
+  .split {
     grid-template-columns: 1fr;
   }
-  .preview .split > div + div {
-    display: none;
-  }
+
   .metrics {
     gap: 9px;
   }
@@ -864,21 +659,6 @@ dialog .inner > form {
   }
   .metrics button {
     padding: 11px;
-  }
-  .preview {
-    grid-template-columns: 174px minmax(0, 1fr);
-  }
-  .preview .content {
-    padding: 16px;
-  }
-  .preview .metrics button {
-    padding: 10px;
-  }
-  .preview aside {
-    padding: 0 6px;
-  }
-  .home header nav {
-    gap: 20px;
   }
 }
 @media (max-width: 850px) {
@@ -914,42 +694,6 @@ dialog .inner > form {
   }
   .desktop {
     display: none;
-  }
-  .features {
-    grid-template-columns: 1fr 1fr;
-  }
-  .home header nav {
-    display: none;
-  }
-  .mobile {
-    display: flex;
-  }
-  .home header .btn {
-    margin-left: auto;
-  }
-  .home header nav.show {
-    display: grid;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    padding: 22px;
-    position: absolute;
-    right: 15px;
-    top: 66px;
-    border-radius: 10px;
-  }
-  .hero {
-    padding-top: 50px;
-  }
-  .pitch p {
-    max-width: 480px;
-  }
-  .home header {
-    height: 68px;
-    gap: 12px;
-    padding: 0 18px;
-  }
-  .preview .top {
-    padding: 0 12px;
   }
 }
 @media (max-width: 620px) {
@@ -1036,79 +780,6 @@ dialog .inner > form {
   }
   .drawer .inner {
     padding: 44px 16px;
-  }
-  .home header .btn {
-    font-size: 12px;
-    padding: 7px 10px;
-  }
-  .hero {
-    padding: 40px 12px 32px;
-  }
-  .pitch h1 {
-    font-size: clamp(32px, 8.55vw, 49px);
-  }
-  .pitch p {
-    font-size: 15px;
-    max-width: 370px;
-    margin: 20px auto;
-  }
-  .ctas {
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .ctas .btn {
-    font-size: 13px;
-    gap: 6px;
-    padding: 8px 11px;
-    min-height: 42px;
-  }
-  .hero canvas {
-    opacity: 0.63;
-  }
-  .home .brand {
-    font-size: 18px;
-  }
-  .frame {
-    width: 95%;
-    padding: 4px;
-  }
-  .preview .top {
-    gap: 7px;
-    font-size: 11px;
-  }
-  .preview .top .avatar,
-  .preview .heading .muted {
-    display: none;
-  }
-  .preview .content {
-    padding: 12px;
-  }
-  .preview .heading h2 {
-    font-size: 19px;
-  }
-  .preview .top {
-    height: 42px;
-  }
-  .features {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .home footer {
-    gap: 12px;
-    padding: 0 12px;
-    font-size: 12px;
-  }
-  .home footer .brand img {
-    display: none;
-  }
-  #features {
-    padding: 42px 19px;
-  }
-  #features h2 {
-    font-size: 26px;
-  }
-  .home article {
-    padding: 50px 22px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
