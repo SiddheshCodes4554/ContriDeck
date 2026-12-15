@@ -1,17 +1,15 @@
-# contriDeck Landing Page Research
+# contriDeck Landing Page Research & Live Site Review
 
-## 1. Developer Product References
-- **Linear (`https://linear.app`)**: Demonstrates strict typographic hierarchy, restraint in color usage, and spatial continuity where list transitions and detail views share physical spring-like timing. Key takeaway for contriDeck: use functional status colors exclusively for real contribution states rather than decorative gradients.
-- **Raycast (`https://www.raycast.com`)**: Keyboard-first mental model (`⌘K`), dense metadata paired with clear primary focus, and crisp visual feedback on state changes. Key takeaway: provide keyboard shortcuts (`/` or `⌘K`) for public profile lookup and interactive triage controls.
-- **GitButler (`https://gitbutler.com`) & Graphite (`https://graphite.dev`)**: Both treat Git mechanics (branches, stacked PRs, commit routing) as the primary visual language rather than abstract SaaS cards. Key takeaway: make Git branches, PR lifecycles, and repository routing the signature visual asset of contriDeck.
-- **Warp (`https://www.warp.dev`) & Zed (`https://zed.dev`)**: High-speed editorial framing paired with monospace technical metadata (`JetBrains Mono` / `IBM Plex Mono`) for repository paths, hashes, and timestamps.
-- **Vercel (`https://vercel.com`) & Resend (`https://resend.com`)**: Interactive product sandboxes embedded directly in the narrative flow rather than static screenshots.
+## 1. Live Deployment Review (`https://contri-deck.vercel.app/`)
+Reviewed at `1440×900` and `390×844`:
+- **CSP Font Fallback Bug**: `index.html` requested Google Fonts (`fonts.googleapis.com`), which was blocked by the site's Content Security Policy (`style-src 'self' 'unsafe-inline'`), forcing fallback to generic system sans-serif. Fix: self-host `@fontsource/barlow-condensed`, `@fontsource/instrument-sans`, and `@fontsource/ibm-plex-mono` WOFF2 bundles.
+- **Page Bloat & Repetitive Rhythm**: Total height reached `7,516px` on desktop and `12,453px` on mobile, repeating the same `CHAPTER 0X` eyebrow → `h2` → muted paragraph → box-within-box hairline card pattern across 9 sections.
+- **Weak Narrative Continuity**: Each section introduced separate UI widgets instead of following one concrete contribution from opening to resolution.
 
-## 2. Creative Studios & Editorial References
-- **Studio Freight & Basement Studio**: Expressive typographic scale, asymmetrical grid compositions, and custom SVG/canvas telemetry instruments that feel engineered rather than templated.
-- **Locomotive & Obys Agency**: Editorial chapter numbering (`01`, `02`, `03`), dramatic negative space, masked line reveals, and contrasting light/dark narrative bands that pace the reading experience.
-- **Awwwards / Godly / Siteinspire / Hoverstat.es / Lapa.ninja**: Confirmed that off-white technical paper palettes (`#F5F4EE`) paired with near-black typography (`#151614`) and a single high-contrast signal accent (`#E9431F`) stand out sharply against the sea of dark-purple developer SaaS pages.
-
-## 3. Motion & Typography Findings
-- **Display + Monospace Pairing**: `Space Grotesk` (or `Bricolage Grotesque`) for expressive editorial display headings (`clamp(2.75rem, 6vw, 5.75rem)` with tight `-0.04em` tracking) paired with `IBM Plex Mono` / `JetBrains Mono` for repository names (`vercel/next.js`), PR numbers (`#4821`), and timestamps.
-- **Choreography**: Use `cubic-bezier(0.22, 1, 0.36, 1)` for entrances, `cubic-bezier(0.16, 1, 0.3, 1)` for mechanical routing, and SVG `stroke-dashoffset` + FLIP-style state transitions for the Contribution Router. Every animation must respect `prefers-reduced-motion: reduce`.
+## 2. Reference Board
+1. **Zhenya Rynzhuk — M. Editorial** (`https://dribbble.com/zhenyary/projects/2097134-M-Editorial`): Heading-to-margin relationships shift across a sequence while anchoring on a recurring object. Applied by tracking `vercel/next.js #72841` from opening spread → scattered repo list → prioritized inbox → lifecycle → closing resolution.
+2. **9damns — Bold Editorial** (`https://dribbble.com/shots/26222237-Bold-Editorial-Typography-Action-Design`): Clear separation between a quiet reading column and one expressive focal area using scale and asymmetry.
+3. **Pinterest Visual Identity & Swiss Grid** (`https://guide.pinterest.com/design/visual-identity-example/`): Narrow palette and consistent type system across light/dark surfaces using straight rules and monospace metadata.
+4. **The Pudding — This is a teenager** (`https://pudding.cool/2024/03/teenagers/`): Starts with one focal subject before widening to the full cohort. Applied by opening on one PR (`#72841`), then widening to 4 repositories.
+5. **Stripe — Connect front-end experience** (`https://stripe.com/blog/connect-front-end-experience`): Animation demonstrates a real workflow and respects `prefers-reduced-motion`.
+6. **Awwwards / SiteInspire Editorial Storytelling**: Confirmed restrained grid-driven layouts, kinetic text, and chapter pacing without decorative SaaS chrome.

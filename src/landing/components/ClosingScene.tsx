@@ -1,4 +1,6 @@
 import { ArrowRight, Github } from 'lucide-react'
+import { anchorItem } from '../data/storyData'
+import BrandMark from './BrandMark'
 
 export default function ClosingScene({
   user,
@@ -10,49 +12,61 @@ export default function ClosingScene({
   onConnect: () => void
 }) {
   return (
-    <section className="cd-closing" aria-labelledby="closing-title" data-reveal>
-      <div className="cd-section-wrap cd-closing-grid">
-        <div className="cd-closing-copy">
-          <span className="cd-chapter-label">CHAPTER 09 · CHECK IN ON YOUR OPEN WORK</span>
-          <h2 id="closing-title" className="cd-closing-h2">
-            Pick up where you left off.
-          </h2>
-          <p className="cd-chapter-p">
-            Connect your GitHub account to sync public pull requests and assigned issues, or open the
-            interactive demo workspace right away.
-          </p>
-          <div className="cd-closing-actions">
-            <button type="button" className="cd-btn-primary" onClick={onConnect} disabled={busy}>
-              <Github />
-              {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect GitHub'}
-            </button>
-            <a href="/demo" className="cd-btn-secondary dark-sec">
-              Open interactive demo <ArrowRight />
-            </a>
+    <footer className="ed-closing" aria-labelledby="ed-closing-title">
+      <div className="ed-wrap">
+        <div className="ed-closing-grid">
+          <div>
+            <div className="ed-closing-marker">
+              <span className="ed-mono">
+                {anchorItem.repo} #{anchorItem.number} · MERGED
+              </span>
+              <svg viewBox="0 0 180 16" fill="none" aria-hidden="true">
+                <line x1="0" y1="8" x2="170" y2="8" stroke="#333531" strokeWidth="2" />
+                <line x1="0" y1="8" x2="170" y2="8" stroke="#FFBB66" strokeWidth="2" />
+                <circle cx="170" cy="8" r="5" fill="#FFBB66" />
+              </svg>
+            </div>
+            <h2 id="ed-closing-title" className="ed-h2-ink">
+              Pick up your open contributions.
+            </h2>
+            <p className="ed-closing-sub">
+              contriDeck requests public GitHub data only. It never posts, merges, or modifies
+              anything on GitHub, and never sends your work to an AI service.
+            </p>
+            <div className="ed-closing-actions">
+              <button
+                type="button"
+                className="ed-btn-amber"
+                onClick={onConnect}
+                disabled={busy}
+              >
+                <Github />
+                {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect GitHub'}
+              </button>
+              <a href="/demo" className="ed-btn-ink-outline">
+                Explore the demo <ArrowRight />
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* SVG Merge Resolution Graphic */}
-        <svg
-          className="cd-closing-svg"
-          viewBox="0 0 360 220"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M24 44 C130 44, 150 110, 260 110" stroke="#7D7F7A" strokeWidth="2" strokeDasharray="5 5" />
-          <path d="M24 110 L260 110" stroke="#E9431F" strokeWidth="3" />
-          <path d="M24 176 C130 176, 150 110, 260 110" stroke="#7D7F7A" strokeWidth="2" strokeDasharray="5 5" />
-          <path d="M260 110 L336 110" stroke="#F5F4EE" strokeWidth="3" />
-          <circle cx="24" cy="44" r="5" fill="#7D7F7A" />
-          <circle cx="24" cy="110" r="6" fill="#E9431F" />
-          <circle cx="24" cy="176" r="5" fill="#7D7F7A" />
-          <circle cx="260" cy="110" r="8" fill="#E9431F" stroke="#151614" strokeWidth="3" />
-          <rect x="284" y="92" width="52" height="36" rx="6" fill="#232522" stroke="#474A44" />
-          <text x="310" y="114" textAnchor="middle" fill="#F5F4EE" fontSize="11" fontFamily="IBM Plex Mono, monospace">
-            INBOX
-          </text>
-        </svg>
+        <div className="ed-footer-bar">
+          <BrandMark inverted />
+          <nav className="ed-footer-links" aria-label="Legal and documentation">
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+            <a href="/help">Help</a>
+            <a href="/changelog">Changelog</a>
+            <a
+              href="https://github.com/SiddheshCodes4554/ContriDeck"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub repository
+            </a>
+          </nav>
+        </div>
       </div>
-    </section>
+    </footer>
   )
 }

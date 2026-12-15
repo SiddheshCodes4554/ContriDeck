@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Github } from 'lucide-react'
+import '@fontsource/barlow-condensed/600.css'
+import '@fontsource/barlow-condensed/700.css'
+import '@fontsource/instrument-sans/400.css'
+import '@fontsource/instrument-sans/500.css'
+import '@fontsource/instrument-sans/600.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/ibm-plex-mono/600.css'
 import { Modal } from './ui'
 import Navigation from './landing/components/Navigation'
 import Hero from './landing/components/Hero'
-import ContributionRouter from './landing/components/ContributionRouter'
-import ActionInboxExperience from './landing/components/ActionInboxExperience'
-import PullRequestLifecycle from './landing/components/PullRequestLifecycle'
-import ProfileExplorer from './landing/components/ProfileExplorer'
-import AnalyticsExperience from './landing/components/AnalyticsExperience'
-import IssueExplorer from './landing/components/IssueExplorer'
-import ProgramPreparation from './landing/components/ProgramPreparation'
-import PermissionsExplorer from './landing/components/PermissionsExplorer'
+import StorySequence from './landing/components/StorySequence'
+import LifecycleFrame from './landing/components/LifecycleFrame'
+import LookupFrame from './landing/components/LookupFrame'
 import ClosingScene from './landing/components/ClosingScene'
-import Footer from './landing/components/Footer'
-import { useRevealObserver } from './landing/motion/useMotion'
 import './home.css'
 
 const info: Record<string, [string, string][]> = {
@@ -83,8 +84,6 @@ export default function Home({
   )
   const route = location.pathname.slice(1)
 
-  useRevealObserver(route)
-
   useEffect(() => {
     const hash = location.hash.slice(1)
     if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' })
@@ -150,7 +149,7 @@ export default function Home({
 
       {Object.hasOwn(info, route) ? (
         <main id="main-content">
-          <article className="cd-legal">
+          <article className="ed-legal">
             <h1>{route[0].toUpperCase() + route.slice(1)}</h1>
             {info[route].map(([a, b]) => (
               <section key={a}>
@@ -158,35 +157,21 @@ export default function Home({
                 <p>{b}</p>
               </section>
             ))}
-            <a className="cd-btn-primary" href="/demo">
+            <a className="ed-btn-primary" href="/demo">
               Explore demo <ArrowRight />
             </a>
           </article>
         </main>
       ) : (
         <main id="main-content">
-          <Hero
-            user={user}
-            busy={busy}
-            onConnect={connect}
-            onOpenLookup={() => {
-              document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth' })
-              setTimeout(() => document.getElementById('public-explorer-input')?.focus(), 350)
-            }}
-          />
-          <ContributionRouter />
-          <ActionInboxExperience />
-          <PullRequestLifecycle />
-          <ProfileExplorer />
-          <AnalyticsExperience />
-          <IssueExplorer />
-          <ProgramPreparation />
-          <PermissionsExplorer />
-          <ClosingScene user={user} busy={busy} onConnect={connect} />
+          <Hero user={user} busy={busy} onConnect={connect} />
+          <StorySequence />
+          <LifecycleFrame />
+          <LookupFrame />
         </main>
       )}
 
-      <Footer />
+      <ClosingScene user={user} busy={busy} onConnect={connect} />
 
       {modal && (
         <Modal close={() => set('')}>

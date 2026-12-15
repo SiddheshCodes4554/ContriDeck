@@ -1,24 +1,23 @@
-# contriDeck Landing Page Art Direction
+# contriDeck Editorial Story Art Direction
 
-## Explored Concepts
-1. **Concept A — The Contribution Observatory**: Repository trajectories and commit timelines as a live spatial map.
-2. **Concept B — The Developer Editorial**: Magazine-grade Swiss typography, chapter numbering, off-white paper canvas (`#F5F4EE`), and single signal-orange accent (`#E9431F`).
-3. **Concept C — The Git Machine**: Animated Git branches, merge paths, and state-machine PR lifecycles.
-4. **Concept D — The Living Workspace**: Directly manipulable contribution records that reorganize from scattered noise into a prioritized inbox.
+## Palette
+- **Paper**: `#F3F0E7` (opening, lifecycle, public lookup)
+- **Ink**: `#181816` (primary text on paper; full-bleed background for signature sorting & closing frames)
+- **Warm Grey**: `#605E55` (supporting text on paper)
+- **Rule**: `#CCC7BA` (straight architectural dividers)
+- **Vermilion**: `#C63520` (active annotation & state change on paper)
+- **Amber**: `#FFBB66` (high-contrast signal on ink)
+- **Cream**: `#F6F2E8` (light text on ink)
 
-## Evaluation Matrix
-| Criterion (Weight) | A: Observatory | B: Editorial | C: Git Machine | D: Living Workspace | Combined (B+C+D) |
-| --- | --- | --- | --- | --- | --- |
-| Originality & Memorability (20%) | 17 | 18 | 18 | 16 | **19** |
-| Product Relevance (20%) | 16 | 15 | 19 | 19 | **20** |
-| Visual Sophistication (15%) | 13 | 15 | 13 | 12 | **15** |
-| Interaction Quality (15%) | 12 | 10 | 14 | 15 | **15** |
-| Information Clarity (10%) | 8 | 10 | 8 | 9 | **10** |
-| Conversion Potential (10%) | 7 | 8 | 8 | 9 | **9** |
-| Performance & Mobile (10%) | 7 | 10 | 8 | 8 | **9** |
-| **Total** | **80** | **86** | **88** | **88** | **97** |
+## Typography (Self-Hosted WOFF2)
+- **Display**: `Barlow Condensed` (600, 700) — tight, editorial headlines
+- **Body**: `Instrument Sans` (400, 500, 600) — readable technical prose
+- **Metadata**: `IBM Plex Mono` (400, 500, 600) — repo slugs, PR numbers, timestamps, evidence
 
-## Selected Direction: Combined B + C + D ("Interactive Developer Publication")
-- **Palette**: Warm Technical Paper (`#F5F4EE`) + Deep Carbon Ink (`#151614`) + Signal Orange (`#E9431F`) + Contrasting Ink-Black Interactive Bands (`#101110`), with semantic status colors reserved strictly for real GitHub/contriDeck states.
-- **Typography**: `Space Grotesk` (display & UI) + `IBM Plex Mono` (repo slugs, PR numbers, timestamps, evidence).
-- **Signature Interaction**: **The Contribution Router** — an interactive SVG branch & record machine showing scattered repository events (`vercel/next.js`, `facebook/react`, `microsoft/vscode`, `nodejs/node`, `vitejs/vite`, `rust-lang/rust`, `python/cpython`, `zulip/zulip`) routing into an organized, prioritized contriDeck inbox using `assess()` from `src/engine.ts`.
+## 6-Frame Storyboard
+1. **Opening**: *"You opened the PR. Then what?"* + single anchor PR (`vercel/next.js #72841`) transitioning to `Changes requested`.
+2. **Widening**: Same PR anchored among 4 real `seed()` contributions across `vercel/next.js`, `facebook/react`, `supabase/supabase`, and `nodejs/node`.
+3. **Signature Interaction (Ink Band)**: `"By repository"` vs `"Needs my attention"` FLIP layout sort + persistent selection + evidence panel + demo link + sample-only resolution/reset.
+4. **Lifecycle (Paper)**: 4-stop horizontal branch path following `#72841` from *Review requested* → *Changes requested* → *Updated* → *Merged*.
+5. **Public Lookup (Paper)**: Validated `/public/<username>` lookup + 3 concise editorial pathways (`/demo/analytics`, `/demo/discover`, `/demo/programs`).
+6. **Closing (Ink Band)**: `#72841` resolved on the branch line + *Connect GitHub* / *Demo* + account/public-data note & legal links.

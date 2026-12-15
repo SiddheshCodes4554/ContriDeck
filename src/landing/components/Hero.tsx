@@ -1,89 +1,115 @@
-import { ArrowRight, Github, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowRight, Github } from 'lucide-react'
+import { anchorItem } from '../data/storyData'
+import { useReducedMotion } from '../motion/useMotion'
 
 export default function Hero({
   user,
   busy,
   onConnect,
-  onOpenLookup,
 }: {
   user?: string
   busy: boolean
   onConnect: () => void
-  onOpenLookup: () => void
 }) {
+  const reduced = useReducedMotion()
+  const [shifted, setShifted] = useState(reduced)
+
+  useEffect(() => {
+    if (reduced) {
+      setShifted(true)
+      return
+    }
+    const timer = setTimeout(() => setShifted(true), 420)
+    return () => clearTimeout(timer)
+  }, [reduced])
+
+  const excerpt =
+    anchorItem.events?.[0]?.text.replace(/^CHANGES_REQUESTED - /, '') ||
+    'Please cover the case where the segment is invalidated during navigation.'
+
   return (
-    <section className="cd-hero" aria-labelledby="cd-hero-title">
-      <div className="cd-hero-inner">
-        <div className="cd-hero-meta-row">
-          <span className="cd-mono-tag">CONTRIBUTION WORKSPACE · PUBLIC GITHUB</span>
-          <span className="cd-mono-tag muted">NO AI · NO EMAIL SPAM · READ-ONLY SCOPES</span>
-        </div>
-
-        <div className="cd-hero-grid">
-          <div className="cd-hero-headline-col">
-            <h1 id="cd-hero-title" className="cd-display-h1">
-              <span className="line-mask">
-                <span>You opened</span>
-              </span>
-              <span className="line-mask">
-                <span>the PR.</span>
-              </span>
-              <span className="line-mask accent-line">
-                <span>Then what?</span>
-              </span>
+    <section className="ed-hero" aria-labelledby="ed-hero-title">
+      <div className="ed-wrap">
+        <div className="ed-hero-spread">
+          <div className="ed-hero-left">
+            <h1 id="ed-hero-title" className="ed-h1">
+              You opened
+              <br />
+              the PR.
+              <br />
+              <span>Then what?</span>
             </h1>
-          </div>
-
-          <div className="cd-hero-lead-col">
-            <p className="cd-hero-lead">
-              Track pull requests, review requests, failing checks, merge conflicts and assigned issues
-              across the GitHub repositories you contribute to. See what changed and decide what to work
-              on next.
+            <p className="ed-lead">
+              Track reviews, failing checks, and assigned issues across the GitHub projects you
+              contribute to. See what needs your attention when you sit down to work.
             </p>
 
-            <div className="cd-hero-actions">
+            <div className="ed-hero-actions">
+              <a href="#story" className="ed-btn-primary">
+                See what needs a reply <ArrowDown />
+              </a>
               <button
                 type="button"
-                className="cd-btn-primary hero-primary"
+                className="ed-btn-secondary"
                 onClick={onConnect}
                 disabled={busy}
               >
                 <Github />
                 {user ? 'Open workspace' : busy ? 'Connecting…' : 'Connect GitHub'}
               </button>
-              <a href="/demo" className="cd-btn-secondary">
-                Try the workspace <ArrowRight />
+            </div>
+
+            <div className="ed-hero-alt-links">
+              <a href="/demo">
+                Open full demo <ArrowRight />
+              </a>
+              <a href="#lookup">
+                Look up a public profile <ArrowRight />
               </a>
             </div>
-
-            <div className="cd-hero-tertiary">
-              <button type="button" className="cd-text-action" onClick={onOpenLookup}>
-                <Search />
-                Explore a public profile
-                <ArrowRight />
-              </button>
-              <span className="cd-hero-note">
-                Sample data below is illustrative; connect or look up any username for live GitHub state.
-              </span>
-            </div>
           </div>
-        </div>
 
-        <div className="cd-hero-repo-strip" aria-label="Sample tracked repositories">
-          {[
-            ['vercel/next.js', '#4821', 'Changes requested'],
-            ['facebook/react', '#2910', 'CI check failed'],
-            ['python/cpython', '#1142', 'Merge conflict'],
-            ['zulip/zulip', '#3011', 'Maintainer replied'],
-            ['vitejs/vite', '#1884', 'Issue assigned'],
-            ['nodejs/node', '#5520', 'Merged'],
-          ].map(([repo, num, state]) => (
-            <a key={repo} href="#router" className="cd-repo-chip">
-              <span className="repo">{repo}</span>
-              <span className="num">{num}</span>
-              <span className="st">{state}</span>
-            </a>
-          ))}
+          <div className="ed-hero-right">
+            <figure className="ed-anchor-plate" aria-label="Sample pull request state change">
+              <div className="ed-plate-top">
+                <span className="ed-mono">{anchorItem.repo}</span>
+                <span className="ed-mono">#{anchorItem.number}</span>
+              </div>
+
+              <svg
+                className={`ed-anchor-svg ${shifted ? 'drawn' : ''}`}
+                viewBox="0 0 320 26"
+                fill="none"
+                aria-hidden="true"
+              >
+                <line x1="0" y1="13" x2="320" y2="13" stroke="#CCC7BA" strokeWidth="1.5" />
+                <path
+                  className="ed-connector-draw"
+                  d="M 8 13 L 296 13"
+                  stroke="#C63520"
+                  strokeWidth="2"
+                />
+                <circle cx="8" cy="13" r="3.5" fill="#181816" />
+                <circle cx="296" cy="13" r="4.5" fill={shifted ? '#C63520' : '#605E55'} />
+              </svg>
+
+              <div className="ed-plate-status-row">
+                <span className="ed-mono ed-status-from">Awaiting review</span>
+                <span className="ed-mono ed-status-arrow" aria-hidden="true">→</span>
+                <span className={`ed-mono ed-status-to ${shifted ? 'active' : ''}`}>
+                  Changes requested
+                </span>
+              </div>
+
+              <h2 className="ed-plate-title">{anchorItem.title}</h2>
+
+              <blockquote className="ed-plate-excerpt">
+                “{excerpt}”
+                <cite className="ed-mono">— @sam, reviewer · illustrative sample</cite>
+              </blockquote>
+            </figure>
+          </div>
         </div>
       </div>
     </section>
