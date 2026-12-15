@@ -89,8 +89,18 @@ export default function WorkspaceTour() {
     status = assess(current)
   const body = current.events?.[0]?.text.replace(/^CHANGES_REQUESTED - /, '')
   const open = '/demo/overview?item=' + current.id
+  const trackGlow = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
+  }
   return (
-    <section className="tour" id="product" aria-label="Interactive sample workspace">
+    <section
+      className="tour reveal"
+      id="product"
+      aria-label="Interactive sample workspace"
+      onPointerMove={trackGlow}
+    >
       <div className="tour-shell">
         <div className="tour-bar">
           <div className="tour-nav" role="group" aria-label="Preview views">
