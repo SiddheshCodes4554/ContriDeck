@@ -156,6 +156,18 @@ try {
         await until('document.fonts.status==="loaded"')
         await wait(450)
       } else await wait(230)
+      if (path === '/demo') {
+        assert.deepEqual(
+          await js('Array.from(document.querySelectorAll(".summaryGrid strong"), el=>el.textContent)'),
+          ['47', '12', '28', '4'],
+        )
+        assert.deepEqual(await js('Array.from(document.querySelectorAll(".pulse b"), el=>el.textContent)'), [
+          '7',
+          '9',
+          '5',
+          '80%',
+        ])
+      }
       const overflow = await js('document.documentElement.scrollWidth-document.documentElement.clientWidth')
       if (overflow) errors.push(path + ' overflow ' + width + ': ' + overflow)
       if (['/', '/demo', '/demo/analytics', '/demo/programs'].includes(path))

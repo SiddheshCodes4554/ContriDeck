@@ -27,7 +27,7 @@ import {
   ArrowRight,
   GitPullRequestDraft,
 } from 'lucide-react'
-import { active, ago, assess, archived, asleep } from './engine'
+import { active, ago, assess, archived, asleep, outcomes } from './engine'
 import type { Item, Props } from './types'
 export const nav = [
   ['overview', 'Overview', LayoutGrid],
@@ -209,8 +209,10 @@ export function Overview(p: Props) {
               : 4
     ]++
   }
+  const prs = p.items.filter((i) => i.type === 'pr')
+  const { merged, terminal, rate } = outcomes(prs)
   const now = new Date()
-  const merged = p.items.filter(
+  const thisMonth = prs.filter(
     (i) =>
       i.state === 'MERGED' &&
       i.mergedAt &&
@@ -225,26 +227,70 @@ export function Overview(p: Props) {
     if (i.updated > r.last) r.last = i.updated
     repos.set(i.repo, r)
   }
+  const summary = [
+    ['Total PRs', prs.length, GitPullRequest, 'blue', 'All imported history', 'filter=All'],
+    [
+      'Open PRs',
+      prs.filter(active).length,
+      GitPullRequest,
+      'green',
+      prs.filter((i) => active(i) && i.review === 'APPROVED').length + ' approved',
+      'filter=Open',
+    ],
+    [
+      'Merged PRs',
+      merged,
+      GitMerge,
+      'accent',
+      thisMonth + ' this month',
+      'filter=Merged&sort=Recently+merged',
+    ],
+    [
+      'Awaiting review',
+      prs.filter((i) => assess(i, p.prefs.meta?.[i.id]).owner === 'MAINTAINER').length,
+      Clock3,
+      'amber',
+      'Waiting on reviewers',
+      'filter=Awaiting+review',
+    ],
+  ] as const
   const top = [...repos]
     .filter(([, r]) => r.open || r.needs)
     .sort((a, b) => b[1].needs - a[1].needs || b[1].last.localeCompare(a[1].last))
     .slice(0, 5)
   return (
     <div className="focus">
-      <div className="pulse">
-        <button onClick={() => p.go('inbox')}>
-          <Inbox />
-          <b>{attention.length}</b> need attention
-        </button>
-        <button onClick={() => p.go('inbox?filter=Awaiting+review')}>
-          <Clock3 />
-          <b>{counts[1]}</b> awaiting review
-        </button>
-        <button onClick={() => p.go('pull-requests?filter=Merged&sort=Recently+merged')}>
-          <GitMerge />
-          <b>{merged}</b> merged this month
-        </button>
-      </div>
+      <section className="dashboardSummary" aria-label="Contribution summary">
+        <div className="summaryGrid">
+          {summary.map(([label, count, Icon, color, context, query]) => (
+            <button key={label} onClick={() => p.go('pull-requests?' + query)}>
+              <span>
+                <Icon className={color} />
+                {label}
+              </span>
+              <strong>{count.toLocaleString()}</strong>
+              <small>{context}</small>
+            </button>
+          ))}
+        </div>
+        <div className="pulse">
+          <button onClick={() => p.go('pull-requests?filter=Closed')}>
+            <GitPullRequestClosed className="red" />
+            <b>{terminal - merged}</b> Closed PRs
+          </button>
+          <button onClick={() => p.go('issues?filter=Open')}>
+            <CircleDot className="blue" />
+            <b>{work.filter((i) => i.type === 'issue').length}</b> Open issues
+          </button>
+          <button onClick={() => p.go('inbox')}>
+            <Inbox className="amber" />
+            <b>{attention.length}</b> Need attention
+          </button>
+          <span title="Merged PRs divided by all merged and closed PRs">
+            <b>{rate === null ? '—' : rate + '%'}</b> Merge rate
+          </span>
+        </div>
+      </section>
       <section>
         <SectionTitle label="Needs your attention" link="View inbox" run={() => p.go('inbox')} />
         {attention.slice(0, 5).map((i) => (

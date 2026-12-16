@@ -171,23 +171,83 @@
 .focus .lineItem:last-child {
   border-bottom: 1px solid var(--line);
 }
+
+.dashboardSummary {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+.summaryGrid,
 .pulse {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+}
+.summaryGrid button {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 18px 20px;
+  background: var(--panel);
+}
+.summaryGrid span,
+.pulse > * {
   display: flex;
-  gap: 16px 32px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
-  padding: 0 0 19px;
-  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+.summaryGrid strong {
+  font-size: 32px;
+  line-height: 1.18;
+  letter-spacing: -1px;
+}
+.summaryGrid small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pulse {
+  margin-top: 1px;
+  background: var(--hover);
+}
+.pulse > * {
+  padding: 12px 20px;
+  font-size: 13px;
 }
 .pulse b {
+  font-size: 15px;
   color: var(--text);
-  font-size: 16px;
 }
-.pulse svg {
-  color: var(--accent);
+.dashboardSummary button:hover {
+  background: var(--selected);
 }
-.pulse button:first-child svg {
-  color: var(--amber);
+.dashboardSummary button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 1030px) {
+  .summaryGrid button,
+  .pulse > * {
+    padding: 12px;
+  }
+  .summaryGrid span,
+  .pulse > * {
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+@media (max-width: 740px) {
+  .summaryGrid,
+  .pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summaryGrid strong {
+    font-size: 26px;
+  }
+  .pulse > * {
+    padding: 8px 12px;
+  }
 }
 .pair {
   display: grid;
@@ -522,21 +582,6 @@ button.repoSummary:hover,
     top: 8px;
     left: 2px;
   }
-  .pulse {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    font-size: 12px;
-  }
-  .pulse button {
-    display: block;
-    align-self: start;
-  }
-  .pulse b {
-    display: block;
-    font-size: 19px;
-  }
-  .pulse svg,
   .repoSummary svg {
     display: none;
   }
