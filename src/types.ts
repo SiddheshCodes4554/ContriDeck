@@ -46,6 +46,7 @@ export type Prefs = {
   columns?: string[]
 }
 export type Props = {
+  search?: string
   items: Item[]
   prefs: Prefs
   save: (patch: Partial<Prefs>) => void

@@ -19,7 +19,8 @@ const valid = (r: string) => /^[\w-]+\/[\w.-]+$/.test(r) && !r.endsWith('/.') &&
 const lower = (s: string) => s.toLowerCase()
 const unique = (names: string[]) => [...new Map(names.map((n) => [lower(n), n])).values()]
 const newest = (a: Item, b: Item) => b.updated.localeCompare(a.updated)
-const param = (name: string) => new URLSearchParams(location.search).get(name) ?? ''
+const paramsFor = (p: Props) => (name: string) =>
+  new URLSearchParams(p.search ?? location.search).get(name) ?? ''
 const following = (p: Props, r: string) => p.prefs.follow?.some((x) => lower(x) === lower(r))
 function Follow({ p, r }: { p: Props; r: string }) {
   const on = !!following(p, r),
@@ -38,6 +39,7 @@ function Follow({ p, r }: { p: Props; r: string }) {
 }
 
 export default function Repos(p: Props) {
+  const param = paramsFor(p)
   const repo = param('repo')
   const names = unique([...(p.prefs.follow ?? []), ...p.items.map((i) => i.repo)]).filter(valid)
   return (
@@ -167,7 +169,7 @@ function Repository(p: Props & { repo: string }) {
     key = 'repo:' + r,
     base = 'https://github.com/' + r
   const [tab, setTab] = useState(
-    new URLSearchParams(location.search).get('tab') === 'notes' ? 'Notes' : 'Overview',
+    new URLSearchParams(p.search ?? location.search).get('tab') === 'notes' ? 'Notes' : 'Overview',
   )
   const [notes, setNotes] = useState(p.prefs.meta?.[key]?.note ?? '')
   const [info, setInfo] = useState<PublicRepo>()
@@ -342,6 +344,7 @@ function Repository(p: Props & { repo: string }) {
 
 type Opportunity = Item & { assigneeCount?: number; commentCount?: number }
 function Discover(p: Props & { names: string[] }) {
+  const param = paramsFor(p)
   const [keyword, setKeyword] = useState(param('q'))
   const [repo, setRepo] = useState(valid(param('repo')) ? param('repo') : '')
   const [label, setLabel] = useState(param('label'))

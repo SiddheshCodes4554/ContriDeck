@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bell,
+  Map as TourIcon,
   ChevronRight,
   PanelLeft,
   RefreshCw,
@@ -25,6 +26,7 @@ import Journey from './Journey'
 import Analytics from './Analytics'
 import Repos from './Repos'
 import './focus.css'
+import { Tour } from './Tour'
 import { seed } from './demo'
 import { ago, days } from './engine'
 import type { Item, Prefs } from './types'
@@ -81,6 +83,22 @@ function App() {
   const [dialog, setDialog] = useState(''),
     [mobile, setMobile] = useState(false),
     [url, route] = useState(location.href)
+  const [tour, setTour] = useState(false)
+  const tourKey = 'contrideck:tour:' + (demo ? 'demo' : guest ? 'public' : 'user:' + s.user?.id)
+  const offered = useRef(false)
+  function startTour() {
+    setDialog('')
+    setMobile(false)
+    setTour(true)
+  }
+  function endTour() {
+    setTour(false)
+    try {
+      localStorage.setItem(tourKey, 'done')
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }
   const recent = useRef<string[]>([])
   const [temp, setTemp] = useState<Item>(),
     [, tick] = useState(0),
@@ -255,6 +273,17 @@ function App() {
   }, [mobile])
   const working = local || !!s.user
   useEffect(() => {
+    if (!['app', 'demo', 'public'].includes(mode) || !loaded || !working || dialog || id || offered.current)
+      return
+    offered.current = true
+    try {
+      if (localStorage.getItem(tourKey)) return
+    } catch {
+      /* Offer once per page load. */
+    }
+    setTour(true)
+  }, [loaded, working, dialog, id, tourKey])
+  useEffect(() => {
     if (!working) return
 
     let g = 0
@@ -341,6 +370,7 @@ function App() {
       const item = all.find((i) => i.id === id)
       return item ? [[item.repo + ' #' + item.number + ' · ' + item.title, () => open(item)]] : []
     }),
+    ['Start workspace tour', startTour],
     ...nav.map(([k, l]): [string, () => void] => [l, () => (k === 'help' ? setDialog('help') : go(k))]),
     [
       'Toggle theme',
@@ -463,6 +493,10 @@ function App() {
             </div>
           ))}
         </div>
+        <button title="Workspace tour" aria-label="Workspace tour" onClick={startTour}>
+          <TourIcon />
+          Workspace tour
+        </button>
         {side('settings', 'Settings', Settings)}
         <div className="user row">
           <span className="avatar">{demo ? 'AM' : login[0]?.toUpperCase()}</span>
@@ -596,6 +630,11 @@ function App() {
                 <option value="light">Light</option>
                 <option value="system">System</option>
               </select>
+              <h3>Workspace tour</h3>
+              <button className="btn" onClick={startTour}>
+                <TourIcon />
+                Start guided tour
+              </button>
               <h3>Keyboard shortcuts</h3>
               <label>
                 <input
@@ -681,6 +720,7 @@ function App() {
           )}
         </div>
       </main>
+      {tour && <Tour close={endTour} light={light} />}
       {selected && (
         <Modal wide close={close}>
           <button

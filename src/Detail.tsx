@@ -47,14 +47,14 @@ function Source({ url, label }: { url?: string; label: string }) {
   )
 }
 
-type DetailProps = Props & { item: Item; close: () => void }
+type DetailProps = Props & { initialTab?: string; item: Item; close: () => void }
 export default function Detail(props: DetailProps) {
   return <Content key={props.item.id} {...props} />
 }
 
-function Content({ item, prefs, save, demo, close }: DetailProps) {
+function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
   const m = prefs.meta?.[item.id] ?? {}
-  const [tab, setTab] = useState('Overview')
+  const [tab, setTab] = useState(initialTab ?? 'Overview')
   const [note, setNote] = useState(m.note ?? '')
   const [title, setTitle] = useState(item.title)
   const [body, setBody] = useState(item.body ?? '')

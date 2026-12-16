@@ -127,6 +127,14 @@ try {
   const motion = (value) =>
     send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
   await motion('no-preference')
+  const pressTour = async (label) => {
+    const selector =
+      'Array.from(document.querySelectorAll("dialog[open] button")).find(b=>b.textContent.trim()===' +
+      JSON.stringify(label) +
+      ')'
+    await until('!!' + selector)
+    await js(selector + '.click()')
+  }
   for (const width of [1440, 390]) {
     await send('Emulation.setDeviceMetricsOverride', {
       width,
@@ -157,6 +165,76 @@ try {
         await wait(450)
       } else await wait(230)
       if (path === '/demo') {
+        if (width === 1440) {
+          await until('!!document.querySelector(".tourIntro")')
+          await snap('tour-intro')
+          await pressTour('Skip tour')
+          await until('!document.querySelector("dialog")')
+          await send('Page.reload')
+          await until('!!document.querySelector(".dashboardSummary")')
+          await wait(250)
+          assert.equal(await js('!!document.querySelector("dialog")'), false)
+        }
+        const before = await js('localStorage.getItem("deck:/demo")')
+        if (width === 390) await js('document.querySelector(".top .icon").click()')
+        await js('document.querySelector("aside [title*=tour]").click()')
+        await pressTour('Start tour')
+        await until('!!document.querySelector(".guided[open] .summaryGrid")')
+        await js('document.querySelector(".guided .summaryGrid button:nth-child(3)").click()')
+        await until('document.querySelectorAll(".guided [data-item]").length===28')
+        await pressTour('Return to lesson')
+        await until('document.querySelector(".guided footer b")?.textContent==="Step 1 of 17"')
+        await pressTour('Next')
+        await pressTour('Back')
+        for (let n = 1; n <= 17; n++) {
+          await until('document.querySelector(".guided footer b")?.textContent==="Step ' + n + ' of 17"')
+          await wait(n === 1 ? 260 : 110)
+          if ([1, 2, 4, 5, 12, 17].includes(n)) await snap('tour-' + width + '-' + n)
+          const clipped = await js(
+            'Array.from(document.querySelectorAll(".guided,.guided>.practice,.guided>.lesson,.guided>footer")).filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className)',
+          )
+          if (clipped.length) errors.push('Tour overflow ' + width + ' step ' + n + ' ' + clipped)
+          if (n === 1) {
+            const point = await js(
+              '(()=>{const el=document.querySelector(".guided .actionRow");el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect();return {x:r.left+50,y:r.top+20}})()',
+            )
+            for (const type of ['mousePressed', 'mouseReleased'])
+              await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })
+            await until('!!document.querySelector(".guided dialog[open]")')
+            await send('Input.dispatchKeyEvent', {
+              type: 'keyDown',
+              key: 'Escape',
+              code: 'Escape',
+              windowsVirtualKeyCode: 27,
+            })
+            await send('Input.dispatchKeyEvent', {
+              type: 'keyUp',
+              key: 'Escape',
+              code: 'Escape',
+              windowsVirtualKeyCode: 27,
+            })
+            await until(
+              '!document.querySelector(".guided dialog[open]") && !!document.querySelector(".guided[open]")',
+            )
+          }
+          if (n === 2) {
+            await pressTour('Waiting')
+            await until(
+              'document.querySelector(".guided .views [aria-pressed=true]")?.textContent==="Waiting"',
+            )
+          }
+          if (n === 4) {
+            await js('document.querySelector(".guided textarea").focus()')
+            await send('Input.insertText', { text: 'Practice only' })
+            await pressTour('Save note')
+            await until('document.querySelector(".guided .cd-detail").innerText.includes("Saved")')
+          }
+          await pressTour(n === 17 ? 'Finish tour' : 'Next')
+        }
+        await until('!document.querySelector("dialog")')
+        assert.equal(await js('localStorage.getItem("deck:/demo")'), before)
+        assert.equal(await js('location.pathname'), '/demo')
+        console.log('Tour steps, replay and practice isolation passed at ' + width)
         assert.deepEqual(
           await js('Array.from(document.querySelectorAll(".summaryGrid strong"), el=>el.textContent)'),
           ['47', '12', '28', '4'],
@@ -287,6 +365,7 @@ try {
   await js('document.querySelector(".mk-hero .mk-btn-paper-lg").click()')
   await until('location.pathname==="/app" && !!document.querySelector("dialog")')
   await clickButton('Open workspace')
+  await pressTour('Skip tour')
   await until('document.body.innerText.includes("Check profile sync") && !document.querySelector("dialog")')
   assert.ok(
     await js(
@@ -368,6 +447,7 @@ try {
         Math.min(count, 60),
     )
   }
+  await pressTour('Skip tour')
   await js('document.querySelector("[data-item]").click()')
   await until(`!!document.querySelector('dialog a[href="https://github.com/test/repo0/pull/1"]')`)
   console.log('Keyboard triage, reminders, private notes and public import sizes passed.')

@@ -84,7 +84,7 @@ export default function Lists(p: Props) {
     [more, expand] = useState(false),
     [chosen, choose] = useState(''),
     [limit, show] = useState(60)
-  const params = new URLSearchParams(location.search),
+  const params = new URLSearchParams(p.search ?? location.search),
     get = (s: string) => params.get(s) || ''
   function change(k: string, v: string) {
     if (v) params.set(k, v)
