@@ -207,7 +207,6 @@ textarea {
 .section,
 .heading,
 .top,
-.repoLine,
 .brand {
   display: flex;
   align-items: center;
@@ -346,7 +345,6 @@ td button {
 .count,
 .badge,
 .tag,
-.tile,
 .status {
   display: inline-flex;
   align-items: center;
@@ -439,48 +437,14 @@ kbd {
   color: var(--amber);
   overflow-wrap: anywhere;
 }
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-.metrics button {
-  display: block;
-  padding: 17px 18px;
-  position: relative;
-}
-.metrics button:hover,
+
 .lineItem:hover,
 .repoLine:hover,
 .palette button:hover {
   background: var(--hover);
   color: var(--text);
 }
-.metrics span {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.metrics b {
-  display: block;
-  font-size: 29px;
-  margin-top: 9px;
-  letter-spacing: -1px;
-  line-height: 1.2;
-}
-.metrics svg:not(.lucide) {
-  position: absolute;
-  width: 42%;
-  max-height: 37px;
-  right: 16px;
-  bottom: 18px;
-  overflow: visible;
-}
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 2.1fr) minmax(265px, 1fr);
-  gap: 18px;
-}
+
 .section {
   padding: 16px 18px;
   justify-content: space-between;
@@ -507,23 +471,13 @@ kbd {
 .lineItem strong {
   font-weight: 500;
 }
-.tile,
 .status {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
   border-radius: 7px;
 }
-.tile {
-  font-size: 14px;
-}
-.repoLine small {
-  margin-left: auto;
-  white-space: nowrap;
-}
-.repoLine strong {
-  font-weight: 500;
-}
+
 .toolbar input {
   flex: 1;
   min-width: 150px;
@@ -635,31 +589,11 @@ dialog .inner > form {
   }
 }
 @media (max-width: 1160px) {
-  .split {
-    grid-template-columns: 1fr;
-  }
-
-  .metrics {
-    gap: 9px;
-  }
-  .metrics button {
-    padding: 14px;
-  }
   .content {
     padding: 22px;
   }
-  .metrics svg:not(.lucide) {
-    width: 35%;
-  }
 }
 @media (max-width: 960px) {
-  .metrics span {
-    font-size: 12px;
-    gap: 6px;
-  }
-  .metrics button {
-    padding: 11px;
-  }
 }
 @media (max-width: 850px) {
   .workspace {
@@ -697,20 +631,12 @@ dialog .inner > form {
   }
 }
 @media (max-width: 620px) {
-  .metrics {
-    grid-template-columns: 1fr 1fr;
-  }
   .content,
   .preview .content {
     padding: 15px;
     gap: 14px;
   }
-  .metrics b {
-    font-size: 24px;
-  }
-  .metrics svg:not(.lucide) {
-    bottom: 12px;
-  }
+
   .top {
     gap: 6px;
     padding: 0 9px;

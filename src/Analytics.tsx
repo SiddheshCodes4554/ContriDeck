@@ -131,6 +131,19 @@ function Trend({ rows, start, end }: { rows: Item[]; start: number; end: number 
             labels[metric].toLowerCase()}
       </small>
       <div className="anBars">
+        <svg viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true">
+          <polyline
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            points={buckets
+              .map((b, i) =>
+                [((i + 0.5) * 1000) / buckets.length, 145 - (b.values[metric] / peak) * 120].join(','),
+              )
+              .join(' ')}
+          />
+        </svg>
         {buckets.map((b, i) => (
           <button
             key={i}
@@ -140,8 +153,7 @@ function Trend({ rows, start, end }: { rows: Item[]; start: number; end: number 
             onFocus={() => setFocus(i)}
             onClick={() => setFocus(i)}
           >
-            <small>{buckets.length <= 16 && b.values[metric]}</small>
-            <span style={{ height: (b.values[metric] / peak) * 115 + 'px' }} />
+            <span style={{ bottom: 5 + (b.values[metric] / peak) * 120 + 'px' }} />
           </button>
         ))}
       </div>
@@ -266,6 +278,7 @@ function Insights({ p, rows }: { p: Props; rows: Item[] }) {
 }
 
 export default function Analytics(p: Props) {
+  const [order, setOrder] = useState('Most active')
   const [range, setRange] = useState('30')
   const [repo, setRepo] = useState('')
   const [org, setOrg] = useState('')
@@ -304,7 +317,14 @@ export default function Analytics(p: Props) {
   ]
   const groups = unique(rows.map((i) => i.repo))
     .map((name) => ({ name, work: rows.filter((i) => i.repo === name).sort(compare) }))
-    .sort((a, b) => b.work.length - a.work.length)
+    .sort((a, b) =>
+      order === 'Name'
+        ? a.name.localeCompare(b.name)
+        : order === 'Most merged'
+          ? outcomes(b.work).merged - outcomes(a.work).merged
+          : b.work.length - a.work.length,
+    )
+  const largest = Math.max(1, ...groups.map((g) => g.work.length))
   const caption = valid
     ? (p.demo ? 'Demo' : 'Imported') +
       ' · ' +
@@ -411,7 +431,15 @@ export default function Analytics(p: Props) {
                   <section className="panel">
                     <div className="section">
                       <h3>Repository comparison</h3>
-                      <small>{groups.length} repositories</small>
+                      <select
+                        aria-label="Compare repositories"
+                        value={order}
+                        onChange={(e) => setOrder(e.target.value)}
+                      >
+                        {['Most active', 'Most merged', 'Name'].map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
                     </div>
                     {groups.map(({ name, work }) => (
                       <button
@@ -425,7 +453,7 @@ export default function Analytics(p: Props) {
                         </span>
                         <span>
                           <span className="anTrack">
-                            <span style={{ width: (work.length / groups[0].work.length) * 100 + '%' }} />
+                            <span style={{ width: (work.length / largest) * 100 + '%' }} />
                           </span>
                           <small>{work.length} tracked</small>
                         </span>
@@ -445,9 +473,12 @@ export default function Analytics(p: Props) {
                       </button>
                     ))}
                   </section>
-                  <Calendar rows={rows} start={start} end={end} />
-                  <section className="panel anNotes">
-                    <h3>How to read this cohort</h3>
+                  <details>
+                    <summary>Daily activity calendar</summary>
+                    <Calendar rows={rows} start={start} end={end} />
+                  </details>
+                  <details className="anNotes">
+                    <summary>Coverage & metric definitions</summary>
                     <p>
                       Current outcomes for items opened in the selected period. Of {prs.length} PRs, {merged}{' '}
                       merged and {terminal - merged} closed without merging. The merge rate excludes drafts,
@@ -470,7 +501,7 @@ export default function Analytics(p: Props) {
                       address feedback are unavailable because review histories may be partial and reviewer
                       roles are unverified.
                     </p>
-                  </section>
+                  </details>
                 </>
               )}
             </>

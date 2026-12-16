@@ -1,3 +1,4 @@
+import Detail from './Detail'
 import { useState } from 'react'
 import { BookmarkPlus, List, Columns3, Table2, Plus, SlidersHorizontal } from 'lucide-react'
 import { active, age, assess, bands, archived, asleep } from './engine'
@@ -52,6 +53,7 @@ function Idea({ p, close }: { p: Props; close: () => void }) {
               'Guidelines',
               'Complexity and confidence',
               'Next action',
+              'Status',
             ].join(':\n\n') + ':'
           }
         />
@@ -80,6 +82,7 @@ export default function Lists(p: Props) {
     inbox = !pr && !issue
   const [dialog, set] = useState(''),
     [more, expand] = useState(false),
+    [chosen, choose] = useState(''),
     [limit, show] = useState(60)
   const params = new URLSearchParams(location.search),
     get = (s: string) => params.get(s) || ''
@@ -88,8 +91,8 @@ export default function Lists(p: Props) {
     else params.delete(k)
     p.go(page + '?' + params)
   }
-  const filter = get('filter') || (inbox ? (alerts ? 'Unread' : 'Needs action') : 'All'),
-    layout = get('layout') || prefs.layout || 'List'
+  const filter = get('filter') || (inbox ? (alerts ? 'Unread' : 'Needs action') : pr ? 'Open' : 'All'),
+    layout = get('layout') || (page === 'inbox' ? 'List' : prefs.layout) || 'List'
   const filters = pr
     ? [
         'All',
@@ -120,6 +123,7 @@ export default function Lists(p: Props) {
         ]
       : [
           'Needs action',
+          'Waiting',
           'Unread',
           'Awaiting review',
           'Checks pending',
@@ -162,6 +166,7 @@ export default function Lists(p: Props) {
       hidden = archived(i, m) || asleep(m)
     const match: Record<string, boolean> = {
       All: true,
+      Waiting: !hidden && ['MAINTAINER', 'AUTOMATION'].includes(f.owner),
       Open: active(i),
       Assigned: !!i.assigned,
       'Created by me': i.author === p.login,
@@ -215,7 +220,26 @@ export default function Lists(p: Props) {
   )
   const visible = rows.slice(0, limit),
     line = (i: Item) => <Line key={i.id} i={i} p={p} action={inbox} />,
-    cols = prefs.columns ?? columns.slice(0, 6)
+    cols = prefs.columns ?? ['Repository', 'Status', 'Updated']
+  const views = pr
+    ? ['Open', 'Needs action', 'Awaiting review', 'Merged', 'Closed', 'All']
+    : issue
+      ? ['All', 'Assigned', 'Created by me', 'Saved', 'Closed']
+      : alerts
+        ? ['Unread', 'All', 'Archived']
+        : ['Needs action', 'Waiting', 'All', 'Snoozed', 'Archived']
+  const selected = visible.find((i) => i.id === chosen) ?? visible[0]
+  const chips = [...params].filter(
+    ([k]) => !['q', 'layout', 'item', 'sort'].includes(k) && (k !== 'filter' || !views.includes(filter)),
+  )
+  const group = (i: Item) =>
+    get('group') === 'Repository'
+      ? i.repo
+      : get('group') === 'Responsibility'
+        ? title(status(i).owner)
+        : get('group') === 'Activity'
+          ? i.updated.slice(0, 10)
+          : title(i.state)
   const cell = (i: Item, c: string) =>
     [
       i.repo,
@@ -227,19 +251,26 @@ export default function Lists(p: Props) {
       i.created.slice(0, 10),
       i.updated.slice(0, 10),
       status(i).next,
+      status(i).reason === 'No confirmed action' ? title(i.state) : status(i).reason,
     ][columns.indexOf(c)] ?? 'Unknown'
   return (
     <>
+      <div className="views">
+        {views.map((v) => (
+          <button key={v} aria-pressed={filter === v} onClick={() => change('filter', v)}>
+            {inbox && v === 'All' ? 'All updates' : v}
+          </button>
+        ))}
+      </div>
       <div className="row wrap toolbar">
-        {options('filter', 'Status', filters, filter)}
-        {options('repo', 'All repositories', [...new Set(all.map((i) => i.repo))].sort())}
         <input
           aria-label="Search contributions"
-          placeholder="Filter by title, label, language…"
+          placeholder="Search title, repository or label…"
           value={get('q')}
           onChange={(e) => change('q', e.target.value)}
         />
-        <button className="btn" onClick={() => expand(!more)}>
+        {!inbox && options('repo', 'All repositories', [...new Set(all.map((i) => i.repo))].sort())}
+        <button className="btn" aria-expanded={more} onClick={() => expand(!more)}>
           <SlidersHorizontal />
           Filters
         </button>
@@ -267,8 +298,21 @@ export default function Lists(p: Props) {
           </button>
         )}
       </div>
+      {!!chips.length && (
+        <div className="row wrap">
+          {chips.map(([k, v]) => (
+            <button className="chip" key={k} onClick={() => change(k, '')}>
+              {k} · {v} ×
+            </button>
+          ))}
+        </div>
+      )}
       {more && (
         <div className="row wrap">
+          {options('filter', 'Status', filters, filter)}
+          {inbox && options('repo', 'All repositories', [...new Set(all.map((i) => i.repo))].sort())}
+          {layout === 'List' &&
+            options('group', 'Group by', ['Repository', 'Responsibility', 'Status', 'Activity'])}
           {options('owner', 'Responsibility', [
             'USER',
             'MAINTAINER',
@@ -293,7 +337,7 @@ export default function Lists(p: Props) {
       )}
       <div className="row">
         <small>
-          {rows.length} results · {inbox ? 'Local inbox' : 'Pinned first'}
+          {rows.length} {rows.length === 1 ? 'result' : 'results'}
         </small>
         <span className="spacer" />
         {layout === 'Table' && <button onClick={() => set('cols')}>Columns</button>}
@@ -308,8 +352,10 @@ export default function Lists(p: Props) {
             key={s}
             className={'icon ' + (layout === s ? 'selected' : '')}
             aria-label={s}
+            title={s}
+            aria-pressed={layout === s}
             onClick={() => {
-              save({ layout: s })
+              if (page !== 'inbox') save({ layout: s })
               change('layout', s)
             }}
           >
@@ -319,7 +365,12 @@ export default function Lists(p: Props) {
       </div>
       {!rows.length ? (
         <div className="panel empty">
-          No matching contributions. Try another view or check your sync status.
+          {filter === 'Needs action' && !chips.length && !get('q')
+            ? 'You’re caught up. No actions are due.'
+            : 'No matches. Try a different view or clear your filters.'}
+          <button className="btn" onClick={() => p.go(page + '?filter=All')}>
+            View all
+          </button>
         </div>
       ) : layout === 'Board' ? (
         <div className="board">
@@ -362,7 +413,59 @@ export default function Lists(p: Props) {
           </table>
         </div>
       ) : (
-        <div className="panel">{visible.map(line)}</div>
+        <div className={page === 'inbox' ? 'triage' : ''}>
+          <div className="records">
+            {Object.entries(
+              visible.reduce<Record<string, Item[]>>((acc, i) => {
+                const key = get('group') ? group(i) : ''
+                ;(acc[key] ??= []).push(i)
+                return acc
+              }, Object.create(null)),
+            ).map(([name, list]) => (
+              <div key={name}>
+                {name && (
+                  <h3>
+                    {name} · {list.length}
+                  </h3>
+                )}
+                {list.map((i) =>
+                  page !== 'inbox' ? (
+                    line(i)
+                  ) : (
+                    <div
+                      key={i.id}
+                      className={selected === i ? 'current' : ''}
+                      onFocus={() => choose(i.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          p.open(i)
+                        }
+                      }}
+                    >
+                      <Line
+                        i={i}
+                        action
+                        p={{
+                          ...p,
+                          open: () => (matchMedia('(min-width:1100px)').matches ? choose(i.id) : p.open(i)),
+                        }}
+                      />
+                    </div>
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+          {page === 'inbox' && selected && (
+            <section className="inspection" key={selected.id}>
+              <button className="expandDetail" onClick={() => p.open(selected)}>
+                Expand ↗
+              </button>
+              <Detail {...p} item={selected} close={() => choose('')} />
+            </section>
+          )}
+        </div>
       )}
       {rows.length > limit && (
         <button className="btn" onClick={() => show(limit + 60)}>

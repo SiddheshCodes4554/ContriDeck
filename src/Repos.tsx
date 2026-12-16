@@ -128,14 +128,7 @@ function Directory(p: Props & { names: string[] }) {
               </button>
               <Follow p={p} r={r} />
             </div>
-            <small>
-              {rows.length
-                ? rows.length +
-                  ' imported · updated ' +
-                  ago(rows[0].updated) +
-                  (rows[0].language ? ' · ' + rows[0].language : '')
-                : 'No imported contributions'}
-            </small>
+            <small>{rows.length ? 'Updated ' + ago(rows[0].updated) : 'No imported contributions'}</small>
             <div className="repo-data">
               {[
                 [rows.filter((i) => i.type === 'pr' && active(i)).length, 'Open PRs'],
@@ -173,7 +166,9 @@ function Repository(p: Props & { repo: string }) {
   const r = p.repo,
     key = 'repo:' + r,
     base = 'https://github.com/' + r
-  const [tab, setTab] = useState('Overview')
+  const [tab, setTab] = useState(
+    new URLSearchParams(location.search).get('tab') === 'notes' ? 'Notes' : 'Overview',
+  )
   const [notes, setNotes] = useState(p.prefs.meta?.[key]?.note ?? '')
   const [info, setInfo] = useState<PublicRepo>()
   const [docs, setDocs] = useState<Community>()
@@ -230,12 +225,15 @@ function Repository(p: Props & { repo: string }) {
               {info.archived && <strong>Archived · </strong>}
               {info.description}
             </div>
-            <div className="row wrap muted">
-              <Star />
-              {info.stargazers_count} <GitFork />
-              {info.forks_count} {info.language} {info.license?.spdx_id}{' '}
-              {info.pushed_at && ' · Pushed ' + ago(info.pushed_at)}
-            </div>
+            <details>
+              <summary>Repository statistics</summary>
+              <div className="row wrap muted">
+                <Star />
+                {info.stargazers_count} <GitFork />
+                {info.forks_count} {info.language} {info.license?.spdx_id}{' '}
+                {info.pushed_at && ' · Pushed ' + ago(info.pushed_at)}
+              </div>
+            </details>
           </>
         ) : (
           !p.demo && (
@@ -459,35 +457,43 @@ function Discover(p: Props & { names: string[] }) {
             Search
           </button>
         </div>
-        <div className="row wrap">
-          <select aria-label="Repository" value={repo} onChange={(e) => setRepo(e.target.value)}>
-            <option value="">All repositories</option>
-            {unique([...p.names, ...(repo ? [repo] : [])]).map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-          <select aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)}>
-            <option value="">Any label</option>
-            {['good first issue', 'help wanted', 'bug', 'enhancement', 'documentation'].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          <input
-            aria-label="Language"
-            placeholder="Language"
-            value={language}
-            maxLength={32}
-            onChange={(e) => setLanguage(e.target.value)}
-          />
-          <label>
-            <input type="checkbox" checked={recent} onChange={(e) => setRecent(e.target.checked)} /> Updated
-            in 30 days
-          </label>
-          <label>
-            <input type="checkbox" checked={unassigned} onChange={(e) => setUnassigned(e.target.checked)} />{' '}
-            Unassigned
-          </label>
-        </div>
+        <details>
+          <summary>
+            Search filters{' '}
+            {[repo, label, language, recent && 'Recent', unassigned && 'Unassigned']
+              .filter(Boolean)
+              .join(' · ')}
+          </summary>
+          <div className="row wrap">
+            <select aria-label="Repository" value={repo} onChange={(e) => setRepo(e.target.value)}>
+              <option value="">All repositories</option>
+              {unique([...p.names, ...(repo ? [repo] : [])]).map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+            <select aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)}>
+              <option value="">Any label</option>
+              {['good first issue', 'help wanted', 'bug', 'enhancement', 'documentation'].map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <input
+              aria-label="Language"
+              placeholder="Language"
+              value={language}
+              maxLength={32}
+              onChange={(e) => setLanguage(e.target.value)}
+            />
+            <label>
+              <input type="checkbox" checked={recent} onChange={(e) => setRecent(e.target.checked)} /> Updated
+              in 30 days
+            </label>
+            <label>
+              <input type="checkbox" checked={unassigned} onChange={(e) => setUnassigned(e.target.checked)} />{' '}
+              Unassigned
+            </label>
+          </div>
+        </details>
         {query.length > 240 && <small>Shorten your query to 240 characters.</small>}
         <div className="row wrap">
           <button
@@ -531,7 +537,7 @@ function Discover(p: Props & { names: string[] }) {
           {rows.map((i) => {
             const on = saved.some((x) => x.id === i.id)
             return (
-              <div className="panel repo-box" key={i.id}>
+              <div className="repo-box opportunity" key={i.id}>
                 <div className="row">
                   <button className="repo-title grow" onClick={() => p.open(i)}>
                     <CircleDot className="green" />
@@ -557,7 +563,7 @@ function Discover(p: Props & { names: string[] }) {
                 </small>
                 <div className="row wrap">
                   {p.names.includes(i.repo) && <span className="accent">In your repositories</span>}
-                  {i.labels?.map((label) => (
+                  {i.labels?.slice(0, 3).map((label) => (
                     <span className="tag" key={label}>
                       {label}
                     </span>

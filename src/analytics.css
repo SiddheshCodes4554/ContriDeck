@@ -71,38 +71,39 @@
   margin: 12px 0 0;
   font-size: 12px;
 }
+
 .anBars {
   display: flex;
-  justify-content: space-around;
-  gap: clamp(2px, 0.45vw, 8px);
-  height: 146px;
-  align-items: end;
+  position: relative;
+  height: 150px;
   border-bottom: 1px solid var(--line);
   margin: 8px 0;
-  background: repeating-linear-gradient(0deg, transparent 0 37px, var(--line) 37px 38px);
+  background: repeating-linear-gradient(0deg, transparent 0 29px, var(--line) 29px 30px);
+}
+.anBars svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
 }
 .anBars button {
-  height: 100%;
   flex: 1;
+  position: relative;
+  justify-content: center;
   min-width: 0;
-  max-width: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  flex-direction: column;
-  padding: 0;
-  gap: 4px;
 }
-.anBars span {
-  width: 100%;
-  min-height: 2px;
+.anBars button:is(:hover, :focus) {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.anBars button span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translateY(50%);
   background: var(--accent);
-  border-radius: 3px 3px 0 0;
-  opacity: 0.74;
-  transition: height 0.15s;
-}
-.anBars button:is(:focus, :hover) span {
-  opacity: 1;
+  border-radius: 50%;
+  border: 1px solid var(--panel);
 }
 .anRepo {
   display: grid;

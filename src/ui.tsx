@@ -23,7 +23,7 @@ import {
   MessageSquare,
   GitPullRequestClosed,
   CircleX,
-  ArrowUpRight,
+  Pin,
   ArrowRight,
   GitPullRequestDraft,
 } from 'lucide-react'
@@ -40,7 +40,7 @@ export const nav = [
   ['activity', 'Activity', Activity],
   ['insights', 'Insights', Lightbulb],
   ['programs', 'Programs', GraduationCap],
-  ['goals', 'Goals', Target],
+  ['goals', 'Tasks & notes', Target],
   ['portfolio', 'Portfolio', BriefcaseBusiness],
   ['settings', 'Settings', Settings],
   ['notifications', 'Notifications', Bell],
@@ -120,176 +120,187 @@ export function Line({ p, i, action = false }: { p: Props; i: Item; action?: boo
           : i.state === 'CLOSED'
             ? GitPullRequestClosed
             : GitPullRequest
-  const color = action
-    ? f.reason === 'CI failing'
-      ? 'red'
-      : f.priority === 'Normal'
-        ? 'blue'
-        : 'amber'
-    : i.state === 'MERGED'
-      ? 'accent'
-      : i.state === 'CLOSED'
+  const color =
+    !action && f.owner === 'USER'
+      ? f.reason === 'CI failing'
         ? 'red'
-        : active(i)
-          ? 'green'
+        : 'amber'
+      : action && f.owner !== 'USER'
+        ? i.state === 'MERGED'
+          ? 'accent'
           : 'muted'
+        : action
+          ? f.reason === 'CI failing'
+            ? 'red'
+            : f.priority === 'Normal'
+              ? 'blue'
+              : 'amber'
+          : i.state === 'MERGED'
+            ? 'accent'
+            : i.state === 'CLOSED'
+              ? 'red'
+              : active(i)
+                ? 'green'
+                : 'muted'
   return (
-    <button className="lineItem row" data-item={i.id} onClick={() => p.open(i)}>
+    <button
+      className={'lineItem row ' + (action ? 'actionRow' : '')}
+      data-item={i.id}
+      onClick={() => p.open(i)}
+    >
       <span className={'status ' + color}>
         <Icon size={18} />
       </span>
       <span className="grow">
         <strong>
-          {m?.pin ? '★ ' : ''}
+          {m?.pin && <Pin />}
           {i.title}
         </strong>
         <small>
-          {i.repo} {i.number ? '#' + i.number : '· Private idea'} ·{' '}
-          {action ? f.next : m?.stage || title(i.state)}
+          {i.repo} {i.number ? '#' + i.number : '· Private idea'}
+          {action && p.page === 'overview' && <span className="step"> · {f.next}</span>}
         </small>
       </span>
       <span className={'tag ' + color}>
-        {action ? f.reason : i.state === 'OPEN' ? f.reason : title(i.state)}
+        {action
+          ? f.reason
+          : i.type === 'issue' && m?.stage
+            ? 'Personal · ' + m.stage
+            : active(i) && f.owner !== 'UNKNOWN'
+              ? f.reason
+              : active(i) && i.review === 'APPROVED'
+                ? 'Approved'
+                : title(i.state)}
       </span>
-      <small>{ago(i.updated)}</small>
+      <small title={new Date(i.updated).toLocaleString()}>{ago(i.updated)}</small>
+      {action && m?.read !== i.updated && <i className="unread" aria-label="Unread" />}
     </button>
   )
 }
-export function Metrics(p: Props) {
-  const prs = p.items.filter((i) => i.type === 'pr'),
-    issues = p.items.filter((i) => i.type === 'issue')
-  const sets = [
-    ['Open PRs', GitPullRequest, 'green', prs.filter(active), 'pull-requests?filter=Open'],
-    [
-      'Merged PRs',
-      GitMerge,
-      'accent',
-      prs.filter((i) => i.state === 'MERGED'),
-      'pull-requests?filter=Merged',
-    ],
-    ['Open issues', CircleDot, 'blue', issues.filter(active), 'issues?filter=Open'],
-    ['Needs action', Inbox, 'amber', queue(p), 'inbox'],
-  ] as const
+
+function SectionTitle({ label, link, run }: { label: string; link: string; run: () => void }) {
   return (
-    <div className="metrics">
-      {sets.map(([name, Icon, c, rows, link]) => {
-        const series = Array.from(
-          { length: 14 },
-          (_, j) =>
-            rows.filter(
-              (i) =>
-                Math.floor(
-                  (Date.now() - Date.parse(name === 'Merged PRs' ? i.mergedAt || i.updated : i.updated)) /
-                    86400000,
-                ) ===
-                13 - j,
-            ).length,
-        )
-        const points = series.map((n, j) => j * 7 + ',' + (29 - (25 * n) / Math.max(...series, 1))).join(' ')
-        return (
-          <button key={name} className="panel" onClick={() => p.go(link)}>
-            <span className="row">
-              <Icon className={c} />
-              {name}
-            </span>
-            <b>{rows.length}</b>
-            <svg className={c} viewBox="0 0 91 33" aria-label="Last updates by day">
-              <title>Last updates per day, oldest first · {series.join(', ')}</title>
-              <defs>
-                <linearGradient id={c} x2="0" y2="1">
-                  <stop stopColor="currentColor" stopOpacity=".32" />
-                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <polygon fill={'url(#' + c + ')'} points={'0,33 ' + points + ' 91,33'} />
-              <polyline
-                points={points}
-                fill="none"
-                stroke="currentColor"
-                strokeLinejoin="round"
-                strokeWidth="1.6"
-              />
-            </svg>
-          </button>
-        )
-      })}
+    <div className="section">
+      <h3>{label}</h3>
+      <button onClick={run}>
+        {link}
+        <ArrowRight />
+      </button>
     </div>
   )
 }
 export function Overview(p: Props) {
-  const q = queue(p),
-    waiting = p.items.filter((i) => assess(i).owner === 'MAINTAINER')
-  const repos = [...new Set(p.items.map((i) => i.repo))]
-  const goals = p.prefs.goals ?? []
+  const work = p.items.filter(active),
+    attention = queue(p),
+    needs = new Set(attention.map((i) => i.id))
+  const groups = ['Needs attention', 'Awaiting review', 'Checks running', 'Approved', 'Other open work']
+  const counts = groups.map(() => 0)
+  for (const i of work) {
+    const { owner } = assess(i, p.prefs.meta?.[i.id])
+    counts[
+      needs.has(i.id)
+        ? 0
+        : owner === 'MAINTAINER'
+          ? 1
+          : owner === 'AUTOMATION'
+            ? 2
+            : owner !== 'USER' && i.review === 'APPROVED'
+              ? 3
+              : 4
+    ]++
+  }
+  const now = new Date()
+  const merged = p.items.filter(
+    (i) =>
+      i.state === 'MERGED' &&
+      i.mergedAt &&
+      new Date(i.mergedAt) >= new Date(now.getFullYear(), now.getMonth(), 1),
+  ).length
+  const repos = new Map<string, { open: number; merged: number; needs: number; last: string }>()
+  for (const i of p.items) {
+    const r = repos.get(i.repo) ?? { open: 0, merged: 0, needs: 0, last: i.updated }
+    if (active(i)) r.open++
+    if (i.state === 'MERGED') r.merged++
+    if (needs.has(i.id)) r.needs++
+    if (i.updated > r.last) r.last = i.updated
+    repos.set(i.repo, r)
+  }
+  const top = [...repos]
+    .filter(([, r]) => r.open || r.needs)
+    .sort((a, b) => b[1].needs - a[1].needs || b[1].last.localeCompare(a[1].last))
+    .slice(0, 5)
   return (
-    <>
-      <Metrics {...p} />
-      <div className="split">
-        <div className="panel">
-          <div className="section">
-            <h3>
-              <Inbox />
-              Needs your attention <span className="count">{q.length}</span>
-            </h3>
-            <button onClick={() => p.go('inbox')}>
-              View inbox <ArrowRight />
-            </button>
-          </div>
-          {q.slice(0, 5).map((i) => (
-            <Line key={i.id} p={p} i={i} action />
-          ))}
-          {!q.length && <p>No confirmed actions. Check sync coverage in Settings.</p>}
-        </div>
-        <div className="panel">
-          <div className="section">
-            <h3>
-              <BookMarked />
-              Active repositories
-            </h3>
-            <button aria-label="View repositories" onClick={() => p.go('repositories')}>
-              <ArrowUpRight />
-            </button>
-          </div>
-          {repos.slice(0, 5).map((r, k) => (
-            <button className="repoLine" key={r} onClick={() => p.go('repositories?repo=' + r)}>
-              <span className={'tile ' + ['accent', 'blue', 'green', 'amber', 'red'][k]}>
-                {r[0].toUpperCase()}
-              </span>
-              <strong>{r.split('/')[1]}</strong>
-              <small>
-                {p.items.filter((i) => i.repo === r && i.type === 'pr' && active(i)).length} open PRs
-              </small>
-            </button>
-          ))}
-          {!repos.length && <p>No imported repositories.</p>}
-        </div>
+    <div className="focus">
+      <div className="pulse">
+        <button onClick={() => p.go('inbox')}>
+          <Inbox />
+          <b>{attention.length}</b> need attention
+        </button>
+        <button onClick={() => p.go('inbox?filter=Awaiting+review')}>
+          <Clock3 />
+          <b>{counts[1]}</b> awaiting review
+        </button>
+        <button onClick={() => p.go('pull-requests?filter=Merged&sort=Recently+merged')}>
+          <GitMerge />
+          <b>{merged}</b> merged this month
+        </button>
       </div>
-      <div className="row wrap">
-        <button className="btn" onClick={() => p.go('pull-requests?filter=Awaiting+review')}>
-          {waiting.length} awaiting review
-        </button>
-        <button className="btn" onClick={() => p.go('repositories')}>
-          {repos.length} repositories
-        </button>
-        {goals.length > 0 && (
-          <button className="btn" onClick={() => p.go('goals')}>
-            {goals.filter((g) => g.done).length} / {goals.length} goals complete
-          </button>
+      <section>
+        <SectionTitle label="Needs your attention" link="View inbox" run={() => p.go('inbox')} />
+        {attention.slice(0, 5).map((i) => (
+          <Line key={i.id} i={i} p={p} action />
+        ))}
+        {!attention.length && (
+          <p className="empty">
+            {p.items.length
+              ? 'You’re caught up. No outstanding actions in this import.'
+              : 'No contributions imported yet. Sync GitHub or explore repositories.'}
+          </p>
         )}
+      </section>
+      <div className="pair">
+        <section>
+          <SectionTitle label="Open work" link="Analytics" run={() => p.go('analytics')} />
+          <div className="distribution">
+            {groups.map((label, n) => (
+              <div key={label} className="row">
+                <span>{label}</span>
+                <div>
+                  <i style={{ width: (100 * counts[n]) / (work.length || 1) + '%' }} />
+                </div>
+                <b>{counts[n]}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section>
+          <SectionTitle label="Recent progress" link="Activity" run={() => p.go('activity')} />
+          <Timeline {...p} limit={3} />
+        </section>
       </div>
-      <div className="panel">
-        <div className="section">
-          <h3>
-            <Activity />
-            Recent activity
-          </h3>
-          <button onClick={() => p.go('activity')}>
-            View all <ArrowRight />
-          </button>
-        </div>
-        <Timeline {...p} limit={5} />
-      </div>
-    </>
+      {!!top.length && (
+        <section>
+          <SectionTitle label="Active repositories" link="View all" run={() => p.go('repositories')} />
+          <div className="repoSummary">
+            <span>Repository</span>
+            <span>Open</span>
+            <span>Merged</span>
+            <span>Attention</span>
+          </div>
+          {top.map(([name, r]) => (
+            <button key={name} className="repoSummary" onClick={() => p.go('repositories?repo=' + name)}>
+              <strong>
+                <BookMarked />
+                {name}
+              </strong>
+              <span>{r.open}</span>
+              <span>{r.merged}</span>
+              <span>{r.needs}</span>
+            </button>
+          ))}
+        </section>
+      )}
+    </div>
   )
 }
 export function Timeline(p: Props & { limit?: number }) {
@@ -318,7 +329,7 @@ export function Timeline(p: Props & { limit?: number }) {
           <span className="grow">
             <strong>
               {actor && actor + ' · '}
-              {text}
+              {text.replace(/^CHANGES_REQUESTED/, 'Changes requested').replace(/^APPROVED/, 'Approved')}
             </strong>
             <small>
               {i.repo} #{i.number} · {i.title}

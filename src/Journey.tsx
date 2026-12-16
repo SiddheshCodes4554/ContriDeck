@@ -71,8 +71,14 @@ export default function Journey(props: Props) {
   )
 }
 
-function Goals({ prefs, save }: Props) {
+function Goals({ prefs, save, items, open, go }: Props) {
   const goals = prefs.goals ?? []
+  const planning = [
+    ...new Map([...items, ...(prefs.ideas ?? []), ...(prefs.saved ?? [])].map((i) => [i.id, i])).values(),
+  ]
+    .filter((i) => prefs.meta?.[i.id]?.due || prefs.meta?.[i.id]?.note)
+    .sort((a, b) => (prefs.meta?.[a.id]?.due || 'z').localeCompare(prefs.meta?.[b.id]?.due || 'z'))
+  const notes = Object.entries(prefs.meta ?? {}).filter(([key, m]) => key.startsWith('repo:') && m.note)
   const count = goals.filter((g) => g.done).length
   const today = new Date().toLocaleDateString('sv-SE')
   return (
@@ -110,29 +116,83 @@ function Goals({ prefs, save }: Props) {
       {!goals.length && (
         <p className="muted">Start with a concrete task, like running a repository’s tests locally.</p>
       )}
-      {goals.map((g, i) => (
-        <div className="jline" key={i}>
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={g.done}
-              onChange={() => save({ goals: goals.map((x, j) => (i === j ? { ...x, done: !x.done } : x)) })}
-            />
-            {g.done ? <s>{g.title}</s> : g.title}
-          </label>
-          <small>
-            {!g.done && g.date && g.date < today ? 'Overdue · ' : ''}
-            {g.date}
-          </small>
-          <button
-            className="btn"
-            title="Delete goal"
-            aria-label={'Delete ' + g.title}
-            onClick={() => save({ goals: goals.filter((_, j) => i !== j) })}
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
+      {['Overdue', 'Today', 'Upcoming', 'No due date', 'Completed'].map((bucket) => {
+        const entries = goals
+          .map((g, i) => ({ g, i }))
+          .filter(
+            ({ g }) =>
+              bucket ===
+              (g.done
+                ? 'Completed'
+                : !g.date
+                  ? 'No due date'
+                  : g.date < today
+                    ? 'Overdue'
+                    : g.date === today
+                      ? 'Today'
+                      : 'Upcoming'),
+          )
+          .sort((a, b) => a.g.date.localeCompare(b.g.date))
+        return entries.length ? (
+          <div key={bucket}>
+            <h3>{bucket}</h3>
+            {entries.map(({ g, i }) => (
+              <div className="jline" key={i}>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={g.done}
+                    onChange={() =>
+                      save({ goals: goals.map((x, j) => (i === j ? { ...x, done: !x.done } : x)) })
+                    }
+                  />
+                  {g.done ? <s>{g.title}</s> : g.title}
+                </label>
+                <small>
+                  {!g.done && g.date && g.date < today ? 'Overdue · ' : ''}
+                  {g.date}
+                </small>
+                <button
+                  className="btn"
+                  title="Delete goal"
+                  aria-label={'Delete ' + g.title}
+                  onClick={() => save({ goals: goals.filter((_, j) => i !== j) })}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null
+      })}
+      <h3>Private notes & follow-ups</h3>
+      {!planning.length && !notes.length && (
+        <p className="muted">
+          Open a contribution to save a note or set a reminder. Repository notes also appear here.
+        </p>
+      )}
+      {planning.map((i) => (
+        <button className="lineItem" key={i.id} onClick={() => open(i)}>
+          <span className="grow">
+            <strong>{i.title}</strong>
+            <small>
+              {i.repo} · {prefs.meta?.[i.id]?.note}
+            </small>
+          </span>
+          {prefs.meta?.[i.id]?.due && <small>{new Date(prefs.meta[i.id].due!).toLocaleDateString()}</small>}
+        </button>
+      ))}
+      {notes.map(([key, m]) => (
+        <button
+          key={key}
+          className="lineItem"
+          onClick={() => go('repositories?repo=' + encodeURIComponent(key.slice(5)) + '&tab=notes')}
+        >
+          <span className="grow">
+            <strong>{key.slice(5)}</strong>
+            <small>{m.note}</small>
+          </span>
+        </button>
       ))}
     </section>
   )
@@ -196,6 +256,18 @@ function Programs({ data, update, items, prefs, go, open, demo }: Context) {
           <button className="btn primary">Create</button>
         </form>
       )}
+      <div className="planStrip">
+        {next && (
+          <div>
+            <small>Next milestone</small>
+            <strong>{next[1]}</strong> · {next[0].slice(0, 10)}
+          </div>
+        )}
+        <button onClick={() => go('goals')}>
+          <Target />
+          {goals.find((g) => !g.done)?.title || 'Plan a preparation task'} →
+        </button>
+      </div>
       <div className="jgrid" key={index}>
         <section className="panel">
           <h2>

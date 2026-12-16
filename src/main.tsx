@@ -24,6 +24,7 @@ import Detail from './Detail'
 import Journey from './Journey'
 import Analytics from './Analytics'
 import Repos from './Repos'
+import './focus.css'
 import { seed } from './demo'
 import { ago, days } from './engine'
 import type { Item, Prefs } from './types'
@@ -80,6 +81,7 @@ function App() {
   const [dialog, setDialog] = useState(''),
     [mobile, setMobile] = useState(false),
     [url, route] = useState(location.href)
+  const recent = useRef<string[]>([])
   const [temp, setTemp] = useState<Item>(),
     [, tick] = useState(0),
     [search, setSearch] = useState('')
@@ -216,6 +218,7 @@ function App() {
     all = [...items, ...(prefs.ideas ?? []), ...(prefs.saved ?? [])]
   const selected = id && (all.find((i) => i.id === id) || (temp?.id === id ? temp : undefined))
   function open(i: Item) {
+    recent.current = [i.id, ...recent.current.filter((id) => id !== i.id)].slice(0, 5)
     setTemp(i)
     path.searchParams.set('item', i.id)
     go(page + path.search)
@@ -224,6 +227,7 @@ function App() {
     if (dialog) setDialog('')
     else if (id) {
       path.searchParams.delete('item')
+      path.searchParams.delete('full')
       go(page + path.search)
     }
   }
@@ -239,14 +243,29 @@ function App() {
   }
   const theme = () =>
     save({ theme: document.querySelector('.workspace')?.matches('.light') ? 'dark' : 'light' })
+  useEffect(() => {
+    if (!mobile) return
+    document.querySelector<HTMLElement>('aside .selected')?.focus()
+    const desktop = matchMedia('(min-width:851px)')
+    const reset = () => {
+      if (desktop.matches) setMobile(false)
+    }
+    desktop.addEventListener('change', reset)
+    return () => desktop.removeEventListener('change', reset)
+  }, [mobile])
   const working = local || !!s.user
   useEffect(() => {
     if (!working) return
+
     let g = 0
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable=true]'))
         return
-      if (dialog || id) return
+      if (mobile) {
+        if (e.key === 'Escape') setMobile(false)
+        return
+      }
+      if (dialog || id || document.querySelector('dialog[open]')) return
       const k = e.key.toLowerCase()
       if ((e.metaKey || e.ctrlKey) && k === 'k') {
         e.preventDefault()
@@ -272,8 +291,10 @@ function App() {
       }
       const rows = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-item]')),
         n = rows.findIndex((b) => b === document.activeElement)
-      if (k === 'j' || k === 'k')
-        rows[Math.max(0, Math.min(rows.length - 1, n + (k === 'j' ? 1 : -1)))]?.focus()
+      if (['j', 'k', 'arrowup', 'arrowdown'].includes(k) && rows.length) {
+        e.preventDefault()
+        rows[Math.max(0, Math.min(rows.length - 1, n + (k === 'j' || k === 'arrowdown' ? 1 : -1)))]?.focus()
+      }
       if (n >= 0 && page === 'inbox' && (k === 'e' || k === 's')) {
         const i = all.find((i) => i.id === rows[n].dataset.item)
         if (i)
@@ -316,7 +337,11 @@ function App() {
     )
   const label = nav.find(([k]) => k === page)?.[1] || 'Overview'
   const commands: [string, () => void][] = [
-    ...nav.map(([k, l]): [string, () => void] => [l, () => go(k)]),
+    ...recent.current.flatMap((id): [string, () => void][] => {
+      const item = all.find((i) => i.id === id)
+      return item ? [[item.repo + ' #' + item.number + ' · ' + item.title, () => open(item)]] : []
+    }),
+    ...nav.map(([k, l]): [string, () => void] => [l, () => (k === 'help' ? setDialog('help') : go(k))]),
     [
       'Toggle theme',
       () => {
@@ -324,15 +349,37 @@ function App() {
         close()
       },
     ],
+    ...(prefs.views ?? []).map((v): [string, () => void] => ['Saved · ' + v.name, () => go(v.url)]),
     ['Failing checks', () => go('pull-requests?filter=CI+failing')],
     ...[...new Set([...items.map((i) => i.repo), ...(prefs.follow ?? [])])].map((r): [string, () => void] => [
       r,
       () => go('repositories?repo=' + r),
     ]),
-    ...all.map((i): [string, () => void] => [i.repo + ' #' + i.number + ' · ' + i.title, () => open(i)]),
+    ...all
+      .filter((i) => !recent.current.includes(i.id))
+      .map((i): [string, () => void] => [i.repo + ' #' + i.number + ' · ' + i.title, () => open(i)]),
   ]
-  if (!demo) commands.unshift(['Sync now', refresh])
-  const matches = commands.filter(([l]) => l.toLowerCase().includes(search.toLowerCase())).slice(0, 50)
+  if (!demo)
+    commands.unshift([
+      'Sync now',
+      () => {
+        close()
+        refresh()
+      },
+    ])
+  const query = search.trim().toLowerCase()
+  const group = (label: string) =>
+    label.startsWith('Saved ·')
+      ? 'Saved views'
+      : label.includes(' #')
+        ? 'Contributions'
+        : label.includes('/')
+          ? 'Repositories'
+          : 'Navigation & commands'
+  const matches = commands
+    .filter(([l]) => l.toLowerCase().includes(query))
+    .sort(([a], [b]) => Number(b.toLowerCase() === query) - Number(a.toLowerCase() === query))
+    .slice(0, 50)
   const account = async (action: string) => {
     if (
       action !== 'logout' &&
@@ -354,6 +401,9 @@ function App() {
   const side = (k: string, l: string, Icon: typeof Bell, count?: number) => (
     <button
       key={k}
+      title={l}
+      aria-label={l}
+      aria-current={page === k ? 'page' : undefined}
       className={page === k ? 'selected' : ''}
       onClick={() => (k === 'help' ? setDialog('help') : go(k))}
     >
@@ -363,6 +413,7 @@ function App() {
     </button>
   )
   const light =
+    !prefs.theme ||
     prefs.theme === 'light' ||
     (prefs.theme === 'system' && matchMedia('(prefers-color-scheme:light)').matches)
   return (
@@ -380,10 +431,12 @@ function App() {
         <div className="navScroll">
           {nav.slice(0, 12).map(([k, l, I], n) => (
             <div key={k}>
-              {[0, 5, 9].includes(n) && (
-                <label>{n === 0 ? 'Workspace' : n === 5 ? 'Intelligence' : 'Journey'}</label>
+              {[0, 2, 5, 9].includes(n) && (
+                <label>
+                  {n === 0 ? 'Workspace' : n === 2 ? 'Contributions' : n === 5 ? 'Explore' : 'Planning'}
+                </label>
               )}
-              {side(k, l, I, n === 1 ? q.length : undefined)}
+              {side(k, l, I, n === 1 ? q.length : k === 'goals' ? deadlines.length : undefined)}
             </div>
           ))}
           {!!prefs.follow?.length && <label>Following</label>}
@@ -422,7 +475,7 @@ function App() {
           </a>
         </div>
       </aside>
-      <main>
+      <main inert={mobile} data-page={page}>
         <div className="top">
           <button
             className="icon"
@@ -431,21 +484,42 @@ function App() {
           >
             <PanelLeft />
           </button>
-          <span className="desktop">Workspace</span>
+          <span className="desktop identity">{demo ? 'Demo' : guest ? 'Public profile' : login}</span>
           <ChevronRight className="desktop" />
-          <b>{label}</b>
+          <b>
+            {page === 'overview'
+              ? label
+              : nav.slice(2, 5).some(([key]) => key === page)
+                ? 'Contributions'
+                : nav.slice(5, 9).some(([key]) => key === page)
+                  ? 'Explore'
+                  : nav.slice(9, 12).some(([key]) => key === page)
+                    ? 'Planning'
+                    : 'Workspace'}
+          </b>
           <span className="spacer" />
-          {local && <span className="badge">{demo ? 'Demo data' : 'Public preview'}</span>}
+          {!demo && (
+            <button
+              className="sync"
+              title="Refresh GitHub data"
+              aria-label="Refresh GitHub data"
+              disabled={s.syncing}
+              onClick={refresh}
+            >
+              <RefreshCw className={s.syncing ? 'spin' : ''} />
+              <span>{s.syncing ? 'Syncing…' : s.synced ? 'Synced ' + ago(s.synced) : 'Sync now'}</span>
+            </button>
+          )}
           <button className="quick" onClick={palette} aria-label="Search">
             <Search />
-            <span>Search…</span>
+            <span>Search workspace</span>
             <kbd>Ctrl K</kbd>
           </button>
           <button className="icon" aria-label="Notifications" onClick={() => go('notifications')}>
             <Bell />
             {(unread.length > 0 || deadlines.length > 0) && <i />}
           </button>
-          <button aria-label="Account settings" onClick={() => go('settings')}>
+          <button aria-label="Account settings" onClick={() => setDialog('account')}>
             {s.user ? (
               <img className="avatar" alt={login} src={s.user.avatar} />
             ) : (
@@ -455,21 +529,16 @@ function App() {
         </div>
         <div className="content" key={page}>
           <div className="heading">
-            <div>
-              <h2>{label}</h2>
-              {page === 'overview' && (
-                <small>
-                  Welcome back, {demo ? 'Alex' : login} ·{' '}
-                  {new Date().toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' })}
-                </small>
-              )}
+            <div className="pageName">
+              <h2>
+                {page === 'overview' ? (demo ? 'Your contributions' : 'Contributions by @' + login) : label}
+              </h2>
             </div>
             <span className="spacer" />
-            {!demo && (
-              <button className="btn" onClick={refresh} disabled={s.syncing}>
-                <RefreshCw className={s.syncing ? 'spin' : ''} />
-                {s.syncing ? 'Syncing…' : s.synced ? 'Synced ' + ago(s.synced) : 'Sync now'}
-              </button>
+            {page === 'overview' && (
+              <small>
+                {new Date().toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' })}
+              </small>
             )}
           </div>
           {error && (
@@ -482,7 +551,7 @@ function App() {
           )}
           {s.warning && <div className="notice">{s.warning}</div>}
           {['notifications', 'overview'].includes(page) &&
-            deadlines.map((g, n) => (
+            deadlines.slice(0, page === 'overview' ? 1 : undefined).map((g, n) => (
               <button key={n} className="notice" onClick={() => go('goals')}>
                 {g.date} · {g.title} · View goal
               </button>
@@ -507,20 +576,27 @@ function App() {
           ) : ['programs', 'portfolio', 'goals'].includes(page) ? (
             <Journey {...props} />
           ) : page === 'settings' ? (
-            <div className="panel stack pad">
+            <div className="settings stack">
+              <h3>Account</h3>
+              <div className="row">
+                <Github />
+                <strong>{demo ? 'Alex Morgan' : login}</strong>
+                <small>{guest ? 'Public profile' : demo ? 'Demo workspace' : 'GitHub connected'}</small>
+              </div>
               <h3>
                 <Sun />
                 Appearance
               </h3>
               <select
                 aria-label="Theme"
-                value={prefs.theme || 'dark'}
+                value={prefs.theme || 'light'}
                 onChange={(e) => save({ theme: e.target.value })}
               >
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
                 <option value="system">System</option>
               </select>
+              <h3>Keyboard shortcuts</h3>
               <label>
                 <input
                   type="checkbox"
@@ -535,7 +611,7 @@ function App() {
               </button>
               <h3>
                 <Github />
-                GitHub integration
+                GitHub connection
               </h3>
               <p>
                 {local
@@ -548,6 +624,12 @@ function App() {
                       ? '. Connected via GitHub CLI on this PC. Disconnect ends the local session and keeps your notes. GitHub CLI remains signed in.'
                       : '. Only public work is imported. Disconnecting removes credentials and preserves your workspace. To revoke access, visit GitHub settings.')}
               </p>
+              {!demo && (
+                <button className="btn" disabled={s.syncing} onClick={refresh}>
+                  Refresh contributions
+                </button>
+              )}
+              <h3>Data & privacy</h3>
               {local ? (
                 <div className="row wrap">
                   <a className="btn" href="/">
@@ -578,14 +660,21 @@ function App() {
                   <button className="btn" onClick={() => account('disconnect')}>
                     Disconnect
                   </button>
-                  <button className="btn red" onClick={() => account('delete')}>
-                    Delete account
-                  </button>
                 </div>
               )}
+              <h3>Workspace preferences</h3>
               <button className="btn" onClick={() => setDialog('welcome')}>
                 Workspace goals
               </button>
+              {!local && (
+                <section className="danger">
+                  <h3>Delete account</h3>
+                  <p>Permanent removal of your account and stored workspace data.</p>
+                  <button className="btn red danger" onClick={() => account('delete')}>
+                    Delete account
+                  </button>
+                </section>
+              )}
             </div>
           ) : (
             <Overview {...props} />
@@ -594,7 +683,41 @@ function App() {
       </main>
       {selected && (
         <Modal wide close={close}>
+          <button
+            className="fullToggle"
+            onClick={() => {
+              if (path.searchParams.has('full')) path.searchParams.delete('full')
+              else path.searchParams.set('full', '1')
+              go(page + path.search)
+            }}
+            aria-pressed={path.searchParams.has('full')}
+          >
+            {path.searchParams.has('full') ? 'Show panel' : 'Full view'}
+          </button>
           <Detail key={selected.id} {...props} close={close} item={selected} />
+        </Modal>
+      )}
+      {dialog === 'account' && (
+        <Modal close={close}>
+          <div className="stack">
+            <h3>{demo ? 'Alex Morgan' : login}</h3>
+            <small>{demo ? 'Demo workspace' : guest ? 'Public preview' : 'GitHub connected'}</small>
+            <button onClick={theme}>
+              <Sun />
+              Use {light ? 'dark' : 'light'} theme
+            </button>
+            <button onClick={() => go('settings')}>
+              <Settings />
+              Settings
+            </button>
+            {!local && (
+              <>
+                <button onClick={() => account('disconnect')}>Disconnect GitHub</button>
+                <button onClick={() => account('logout')}>Sign out</button>
+              </>
+            )}
+            <a href="/">Return home</a>
+          </div>
         </Modal>
       )}
       {dialog === 'search' && (
@@ -613,7 +736,7 @@ function App() {
             <input
               autoFocus
               aria-label="Search workspace"
-              placeholder="Search contributions or jump to…"
+              placeholder="Search contributions, repositories or commands…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -621,11 +744,13 @@ function App() {
               }}
             />
             {matches.map(([l, run], i) => (
-              <button key={i} onClick={run}>
-                {l}
-              </button>
+              <div key={i}>
+                {(!i || group(matches[i - 1][0]) !== group(l)) && <small>{group(l)}</small>}
+                <button onClick={run}>{l}</button>
+              </div>
             ))}
-            {!matches.length && <p>No matches</p>}
+            {!matches.length && <p>No matches. Try a repository or PR number.</p>}
+            <small>↑ ↓ Navigate · Enter Open · Esc Close</small>
           </div>
         </Modal>
       )}
@@ -633,9 +758,9 @@ function App() {
         <Modal close={close}>
           <h2>Keyboard shortcuts</h2>
           {[
-            'Ctrl / ⌘ + K · Search workspace',
+            'Ctrl / Cmd + K · Search workspace',
             'G then O / I / P / R / A · Overview, inbox, PRs, repositories or analytics',
-            'J / K · Move through contributions',
+            '↑ / ↓ or J / K · Move through contributions',
             'Enter · Open focused item',
             'E / S · Archive or snooze in inbox',
             'Esc · Close dialog',

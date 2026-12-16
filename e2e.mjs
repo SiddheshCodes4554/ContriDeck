@@ -67,7 +67,7 @@ const chrome = spawn(
   ],
   { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] },
 )
-setTimeout(() => process.exit(1), 45000).unref()
+setTimeout(() => process.exit(1), 90000).unref()
 let ws
 try {
   const port = await new Promise((resolve, reject) => {
@@ -170,7 +170,8 @@ try {
             mobile: false,
           })
           await wait(100)
-          assert.ok(await js(`(() => {
+          assert.ok(
+            await js(`(() => {
             const nav = document.querySelector('.mk-nav-inner')
             const r = nav.getBoundingClientRect()
             return r.left > 0 && r.right < document.documentElement.clientWidth &&
@@ -178,7 +179,9 @@ try {
               [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length)
                 .every(el => el.getBoundingClientRect().right <= r.right &&
                   el.getBoundingClientRect().left >= r.left)
-          })()`), 'Floating navbar must fit at ' + navWidth + 'px')
+          })()`),
+            'Floating navbar must fit at ' + navWidth + 'px',
+          )
         }
         if (width === 390) {
           await js('document.querySelector(".mk-mobile-btn").click()')
@@ -189,14 +192,19 @@ try {
         }
         await js('document.querySelector("#router").scrollIntoView({behavior:"instant"})')
         await wait(250)
-        assert.ok(await js(`(() => {
+        assert.ok(
+          await js(`(() => {
           const nav = document.querySelector('.mk-nav-inner').getBoundingClientRect()
           return nav.top >= 0 && nav.top < 24 &&
             document.querySelector('#router').getBoundingClientRect().top > nav.bottom
-        })()`), 'Sticky navbar must leave the anchor destination visible')
+        })()`),
+          'Sticky navbar must leave the anchor destination visible',
+        )
         await snap('router' + width)
         await js('document.querySelectorAll(".mk-segmented button")[1].click()')
-        await until('document.querySelectorAll(".mk-segmented button")[1].getAttribute("aria-checked")==="true"')
+        await until(
+          'document.querySelectorAll(".mk-segmented button")[1].getAttribute("aria-checked")==="true"',
+        )
         await wait(520)
         await snap('sorted' + width)
         await js('document.querySelectorAll(".mk-flow-node")[1].click()')
@@ -288,6 +296,69 @@ try {
   console.log(
     'Desktop pairing, imported review evidence and note persistence passed against a simulated CLI.',
   )
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+  await send('Page.navigate', { url: base + '/demo/inbox' })
+  await until('!!document.querySelector(".inspection")')
+  await js('document.querySelector("[data-item]").focus()')
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown' })
+  await until(
+    'document.querySelectorAll("[data-item]")[1]===document.activeElement && document.querySelector(".inspection h2").innerText===document.activeElement.querySelector("strong").innerText',
+  )
+  await js('document.querySelector(".inspection .cd-personal summary").click()')
+  await js(`{
+    const field=document.querySelector('.inspection input[type=datetime-local]')
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'2031-01-01T10:00')
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+  }`)
+  await js('document.querySelector(".inspection .cd-personal form button").click()')
+  await until('localStorage.getItem("deck:/demo").includes("2031")')
+  await js(`document.querySelector('aside [aria-label="Tasks & notes"]').click()`)
+  await until(
+    'document.body.innerText.includes("Verify the test fixture") && document.body.innerText.includes("2031")',
+  )
+  const fixture = () => {
+    const original = window.fetch
+    window.fetch = async (input, ...rest) => {
+      if (!String(input).startsWith('/api/public?')) return original(input, ...rest)
+      const count = Number(location.pathname.split('/')[2])
+      const now = new Date().toISOString()
+      return Response.json({
+        warning: 'Partial import fixture',
+        items: Array.from({ length: count }, (_, i) => ({
+          id: 'ID' + i,
+          repo: 'test/repo' + (i % 3),
+          number: i + 1,
+          type: 'pr',
+          title: 'Fixture ' + i,
+          created: now,
+          updated: now,
+          state: i < 20 ? 'OPEN' : 'CLOSED',
+          review: i === 0 ? 'CHANGES_REQUESTED' : 'UNKNOWN',
+          ci: i === 1 ? 'FAILING' : 'UNKNOWN',
+          url: 'https://github.com/test/repo' + (i % 3) + '/pull/' + (i + 1),
+        })),
+      })
+    }
+  }
+  await send('Page.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + fixture.toString() + ')()' })
+  for (const count of [0, 5, 20, 350]) {
+    await send('Page.navigate', { url: base + '/public/' + count + '/pull-requests?filter=All' })
+    await until(
+      'location.pathname==="/public/' +
+        count +
+        '/pull-requests" && document.body.innerText.includes("Partial import fixture") && document.querySelectorAll("[data-item]").length===' +
+        Math.min(count, 60),
+    )
+  }
+  await js('document.querySelector("[data-item]").click()')
+  await until(`!!document.querySelector('dialog a[href="https://github.com/test/repo0/pull/1"]')`)
+  console.log('Keyboard triage, reminders, private notes and public import sizes passed.')
   assert.deepEqual(errors, [])
   console.log('Desktop and mobile routes, overflow checks, drawer and persisted archive passed.')
 } finally {

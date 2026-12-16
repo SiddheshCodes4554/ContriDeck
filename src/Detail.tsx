@@ -111,6 +111,16 @@ function Content({ item, prefs, save, demo, close }: DetailProps) {
               <p>
                 <ArrowRight size={14} /> {status.next}
               </p>
+              {pr && item.review === 'CHANGES_REQUESTED' && (
+                <button className="accent" onClick={() => setTab('Reviews')}>
+                  View review feedback →
+                </button>
+              )}
+              {pr && item.ci === 'FAILING' && (
+                <button className="accent" onClick={() => setTab('Checks')}>
+                  Inspect failing checks →
+                </button>
+              )}
               <details>
                 <summary>
                   {status.priority} priority · {words(status.owner)} · Why?
@@ -271,11 +281,14 @@ function Content({ item, prefs, save, demo, close }: DetailProps) {
         <>
           <h3>Checks · {words(item.ci)}</h3>
           {sha && <code title={sha}>{sha.slice(0, 12)}</code>}
-          {checks?.map((check, i) => (
-            <article key={i}>
-              {check.name} · <strong>{words(check.state)}</strong>
-            </article>
-          ))}
+          {checks
+            ?.slice()
+            .sort((a, b) => Number(/FAIL|ERROR/.test(b.state)) - Number(/FAIL|ERROR/.test(a.state)))
+            .map((check, i) => (
+              <article key={i}>
+                {check.name} · <strong>{words(check.state)}</strong>
+              </article>
+            ))}
           <p className="muted">
             Mergeability is tracked separately. The latest imported merge state is{' '}
             {words(item.merge).toLowerCase()}.
@@ -286,7 +299,7 @@ function Content({ item, prefs, save, demo, close }: DetailProps) {
       {tab === 'Notes' && (
         <>
           <label>
-            Private notes
+            Private notes · Never posted to GitHub
             <textarea
               rows={7}
               maxLength={8000}
@@ -306,8 +319,8 @@ function Content({ item, prefs, save, demo, close }: DetailProps) {
         </>
       )}
 
-      <section className="cd-personal">
-        <h3>Personal workspace</h3>
+      <details className="cd-personal">
+        <summary>Actions & reminders</summary>
         <p className="muted">These changes stay in contriDeck.</p>
         <div className="cd-actions">
           <button className="btn" onClick={() => update({ pin: !m.pin })}>
@@ -387,7 +400,7 @@ function Content({ item, prefs, save, demo, close }: DetailProps) {
           )}
         </form>
         {m.due && <p className="muted">Reminder set for {date(m.due)}</p>}
-      </section>
+      </details>
     </div>
   )
 }
