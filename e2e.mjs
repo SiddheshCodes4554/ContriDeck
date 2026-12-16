@@ -153,6 +153,7 @@ try {
       await until('location.pathname===' + JSON.stringify(path) + ' && !!document.querySelector("main")')
       if (path === '/') {
         await until('!!document.querySelector(".mk-h1") && !!document.querySelector(".cd-mark")')
+        await until('document.fonts.status==="loaded"')
         await wait(450)
       } else await wait(230)
       const overflow = await js('document.documentElement.scrollWidth-document.documentElement.clientWidth')
@@ -160,8 +161,39 @@ try {
       if (['/', '/demo', '/demo/analytics', '/demo/programs'].includes(path))
         await snap('deck' + width + path.replaceAll('/', '_'))
       if (path === '/') {
+        // The floating navbar should contain every visible control, even before scrolling.
+        for (const navWidth of width === 1440 ? [1081, 1024, 1440] : [320, 390]) {
+          await send('Emulation.setDeviceMetricsOverride', {
+            width: navWidth,
+            height: 900,
+            deviceScaleFactor: 1,
+            mobile: false,
+          })
+          await wait(100)
+          assert.ok(await js(`(() => {
+            const nav = document.querySelector('.mk-nav-inner')
+            const r = nav.getBoundingClientRect()
+            return r.left > 0 && r.right < document.documentElement.clientWidth &&
+              getComputedStyle(nav).backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+              [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length)
+                .every(el => el.getBoundingClientRect().right <= r.right &&
+                  el.getBoundingClientRect().left >= r.left)
+          })()`), 'Floating navbar must fit at ' + navWidth + 'px')
+        }
+        if (width === 390) {
+          await js('document.querySelector(".mk-mobile-btn").click()')
+          await until('document.querySelector(".mk-mobile-btn").ariaExpanded==="true"')
+          await snap('nav-mobile-open')
+          await js('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))')
+          await until('document.querySelector(".mk-mobile-btn").ariaExpanded==="false"')
+        }
         await js('document.querySelector("#router").scrollIntoView({behavior:"instant"})')
         await wait(250)
+        assert.ok(await js(`(() => {
+          const nav = document.querySelector('.mk-nav-inner').getBoundingClientRect()
+          return nav.top >= 0 && nav.top < 24 &&
+            document.querySelector('#router').getBoundingClientRect().top > nav.bottom
+        })()`), 'Sticky navbar must leave the anchor destination visible')
         await snap('router' + width)
         await js('document.querySelectorAll(".mk-segmented button")[1].click()')
         await until('document.querySelectorAll(".mk-segmented button")[1].getAttribute("aria-checked")==="true"')
