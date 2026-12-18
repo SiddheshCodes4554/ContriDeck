@@ -38,8 +38,8 @@ export function seed(start = Date.now()): Item[] {
     const d =
       [0.012, 0.04, 0.09, 0.15, 0.28, 0.5, 0.7, 0.9, 1.2, 1.7, 2, 2.5, 3][k] ??
       (k < 21 ? k - 11 : (k - 21) * 0.72 + 0.1)
-    const updated = stamp(d, start),
-      created = stamp(d + ((k * 13) % 11) + 1, start)
+    const updated = stamp(k === 8 ? 12 : d, start),
+      created = stamp((k === 8 ? 12 : d) + ((k * 13) % 11) + 1, start)
     const review =
       k === 0 ? 'CHANGES_REQUESTED' : k >= 5 && k <= 9 ? 'REVIEW_REQUIRED' : k > 9 ? 'APPROVED' : 'COMMENTED'
     const title =
@@ -78,6 +78,26 @@ export function seed(start = Date.now()): Item[] {
       ...(type === 'pr'
         ? {
             review,
+            sha: 'demo-head',
+            checks: [
+              { name: 'Browser tests', state: k === 1 ? 'FAILURE' : k === 6 ? 'IN_PROGRESS' : 'SUCCESS' },
+            ],
+            conversations:
+              k === 4
+                ? ['router.ts', 'search.ts'].map((path, j) => ({
+                    id: 'sample-' + j,
+                    actor: j ? 'sam' : 'coderabbitai[bot]',
+                    at: updated,
+                    url: '',
+                    path,
+                    line: 24 + j,
+                    text: j
+                      ? 'Could we add a regression test for repeated parameters?'
+                      : '**Preserve duplicate keys.** Use `getAll()` to keep each value.',
+                    resolved: false,
+                    outdated: false,
+                  }))
+                : [],
             threads: k === 4 ? 2 : 0,
             ci: k === 1 ? 'FAILING' : k === 6 ? 'PENDING' : 'PASSING',
             merge: k === 2 ? 'CONFLICTING' : 'MERGEABLE',
@@ -85,7 +105,8 @@ export function seed(start = Date.now()): Item[] {
         : {}),
       events: [
         {
-          at: updated,
+          at: k === 8 ? stamp(12, start) : updated,
+          decision: k === 0 ? 'CHANGES_REQUESTED' : undefined,
           actor: k === 1 ? 'github-actions[bot]' : 'sam',
           text: k === 0 ? 'CHANGES_REQUESTED - ' + text : text,
           url: '',

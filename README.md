@@ -2,6 +2,12 @@
 
 Track public open source work across repositories. Start with the action inbox to see review requests, conflicts, failing checks, assigned issues and personal reminders. Open an item to inspect its evidence. Use Analytics to compare outcomes across repositories and Programs to keep GSoC research and goals private.
 
+### PR health and follow-ups
+
+Open **Contributions → PR health** to inspect checks, merge conflicts, reviews and open threads across repositories. Select **Feedback** on a PR to narrow the Review tracker to that PR. Connected sync imports up to 30 inline thread previews per open PR, prioritizing active threads, plus 12 recent review and discussion events. A thread shows its first comment and latest reply. Use the GitHub links for full context. Marking feedback addressed is private and applies to that revision. A new reply can bring it back after sync.
+
+**Follow-ups** queues quiet PRs and issues after seven days by default. Filter by repository to change the interval. Blockers, draft status, pending checks and approvals suppress automatic suggestions. You can schedule a specific private reminder in the item drawer. Copy and edit a draft, post it yourself on GitHub, then log the follow-up to restart the interval. The History filter shows up to 20 logged dates per item. New responses appear after refresh. No messages or emails are sent by the app.
+
 ## Deploy on Vercel
 
 Follow [the Vercel setup guide](docs/vercel.md) for production GitHub sign-in, persistent storage and verification. This path runs without the Windows launcher, GitHub CLI or a pairing code.

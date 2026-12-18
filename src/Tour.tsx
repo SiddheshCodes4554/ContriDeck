@@ -1,3 +1,4 @@
+import Health from './Health'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -118,6 +119,12 @@ const lessons = [
     'input',
   ],
   [
+    'health',
+    'Check PR health',
+    'Inspect the signals for an open PR. Select Feedback to track conversations and mark a thread addressed privately. Follow-ups lets you schedule reminders and log messages you sent yourself.',
+    '.healthCenter .views',
+  ],
+  [
     'settings',
     'Make it yours',
     'Try another appearance. In Settings you can manage shortcuts, workspace goals and your connection. Use Refresh in the top bar to sync GitHub. Replay this tour anytime from Settings.',
@@ -128,6 +135,7 @@ const lessons = [
 const topics = lessons.map(([key]) => {
   const entry = nav.find(([id]) => id === key)
   if (entry) return { label: entry[1], Icon: entry[2] }
+  if (key === 'health') return { label: 'PR health', Icon: GitPullRequest }
   if (key === 'detail') return { label: 'PR details', Icon: GitPullRequest }
   if (key === 'notes') return { label: 'Private notes', Icon: NotebookPen }
   return { label: 'Search', Icon: Search }
@@ -160,6 +168,11 @@ export function Tour({ close, light }: { close: () => void; light: boolean }) {
   }
   function go(url: string) {
     const [key, search = ''] = url.replace(/^\/app\//, '').split('?')
+    if (['reviews', 'follow-ups'].includes(key)) {
+      setQuery('center=' + key + '&' + search)
+      mark(true)
+      return
+    }
     const n = lessons.findIndex(([id]) => id === key)
     if (n < 0) return
     setLinked(n === index ? undefined : n)
@@ -308,7 +321,9 @@ export function Tour({ close, light }: { close: () => void; light: boolean }) {
           if ((e.target as HTMLElement).closest('button,summary')) mark(true)
         }}
       >
-        {page === 'overview' ? (
+        {page === 'health' ? (
+          <Health key={query} {...props} page={new URLSearchParams(query).get('center') || 'health'} />
+        ) : page === 'overview' ? (
           <Overview {...props} />
         ) : page === 'detail' || page === 'notes' ? (
           <Detail

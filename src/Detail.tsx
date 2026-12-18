@@ -1,5 +1,6 @@
+import { ReviewEntry, FollowActions } from './Health'
 import Markdown from './Markdown'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Archive,
   ArchiveRestore,
@@ -53,7 +54,8 @@ export default function Detail(props: DetailProps) {
   return <Content key={props.item.id} {...props} />
 }
 
-function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
+function Content(props: DetailProps) {
+  const { item, prefs, save, demo, close, initialTab } = props
   const m = prefs.meta?.[item.id] ?? {}
   const [tab, setTab] = useState(initialTab ?? 'Overview')
   const [note, setNote] = useState(m.note ?? '')
@@ -65,6 +67,7 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
     /^(CHANGES_REQUESTED|APPROVED|COMMENTED|DISMISSED|PENDING)\b/.test(e.text),
   )
   const [due, setDue] = useState(localDate(m.due))
+  useEffect(() => setDue(localDate(m.due)), [m.due])
   const update = (patch: Partial<Meta>) => save({ meta: { ...prefs.meta, [item.id]: { ...m, ...patch } } })
   const pr = item.type === 'pr'
   const local = !item.number || !!prefs.ideas?.some((i) => i.id === item.id)
@@ -79,6 +82,7 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
     'Overview',
     ...(!local ? ['Timeline'] : []),
     ...(pr ? ['Reviews', 'Checks'] : []),
+    ...(!local ? ['Follow-up'] : []),
     ...remote,
     'Notes',
   ]
@@ -247,6 +251,17 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
         </>
       )}
 
+      {tab === 'Follow-up' && (
+        <>
+          <h3>Private follow-up</h3>
+          <p>
+            {m.due
+              ? 'Reminder set for ' + date(m.due)
+              : 'Use Actions & reminders below to choose a specific date.'}
+          </p>
+          <FollowActions p={props} i={item} />
+        </>
+      )}
       {remote.includes(tab) && <RemoteDetail key={tab} item={item} tab={tab} />}
       {tab === 'Timeline' && (
         <>
@@ -267,6 +282,10 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
           <h3>
             {words(item.review)} · {item.threads ?? 'Unknown'} unresolved threads
           </h3>
+          {item.conversations?.map((c) => (
+            <ReviewEntry key={c.id} c={c} p={props} i={item} />
+          ))}
+          {item.partialThreads && <p>Partial thread preview. Open GitHub for all replies.</p>}
           {reviews?.map((event, i) => (
             <article key={i}>
               <strong>{event.actor}</strong> · <time>{date(event.at)}</time>

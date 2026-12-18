@@ -1,3 +1,20 @@
+export type Conversation = {
+  id: string
+  actor: string
+  at: string
+  text: string
+  url: string
+  bot?: boolean
+  revision?: string
+  decision?: string
+  commit?: string
+  path?: string
+  line?: number
+  resolved?: boolean
+  outdated?: boolean
+  count?: number
+  reply?: { actor: string; text: string; url: string }
+}
 export type Item = {
   id: string
   repo: string
@@ -16,7 +33,11 @@ export type Item = {
   labels?: string[]
   body?: string
   mergedAt?: string
-  events?: { at: string; actor: string; text: string; url: string }[]
+  events?: (Omit<Conversation, 'id'> & { id?: string })[]
+  conversations?: Conversation[]
+  partialThreads?: boolean
+  sha?: string
+  checks?: { name: string; state: string }[]
   language?: string
   author?: string
 }
@@ -29,8 +50,13 @@ export type Meta = {
   snooze?: string
   due?: string
   stage?: string
+  addressed?: Record<string, string | undefined>
+  followLog?: string[]
+  beforeLog?: { due?: string; dismissedAt?: string }
+  dismissedAt?: string
 }
 export type Prefs = {
+  intervals?: Record<string, number>
   theme?: string
   meta?: Record<string, Meta>
   follow?: string[]

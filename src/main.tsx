@@ -20,6 +20,7 @@ import {
 import './style.css'
 import Home from './Home'
 import { Brand, Modal, nav, Overview, Timeline, queue } from './ui'
+import Health, { centers } from './Health'
 import Lists from './Lists'
 import Detail from './Detail'
 import Journey from './Journey'
@@ -364,13 +365,14 @@ function App() {
         </article>
       </div>
     )
-  const label = nav.find(([k]) => k === page)?.[1] || 'Overview'
+  const label = centers.find(([k]) => k === page)?.[1] ?? (nav.find(([k]) => k === page)?.[1] || 'Overview')
   const commands: [string, () => void][] = [
     ...recent.current.flatMap((id): [string, () => void][] => {
       const item = all.find((i) => i.id === id)
       return item ? [[item.repo + ' #' + item.number + ' · ' + item.title, () => open(item)]] : []
     }),
     ['Start workspace tour', startTour],
+    ...centers.map(([k, l]): [string, () => void] => [l, () => go(k)]),
     ...nav.map(([k, l]): [string, () => void] => [l, () => (k === 'help' ? setDialog('help') : go(k))]),
     [
       'Toggle theme',
@@ -434,7 +436,7 @@ function App() {
       title={l}
       aria-label={l}
       aria-current={page === k ? 'page' : undefined}
-      className={page === k ? 'selected' : ''}
+      className={page === k || (k === 'health' && centers.some(([id]) => id === page)) ? 'selected' : ''}
       onClick={() => (k === 'help' ? setDialog('help') : go(k))}
     >
       <Icon />
@@ -466,6 +468,7 @@ function App() {
                   {n === 0 ? 'Workspace' : n === 2 ? 'Contributions' : n === 5 ? 'Explore' : 'Planning'}
                 </label>
               )}
+              {n === 2 && side('health', 'PR health', centers[0][2])}
               {side(k, l, I, n === 1 ? q.length : k === 'goals' ? deadlines.length : undefined)}
             </div>
           ))}
@@ -597,6 +600,8 @@ function App() {
           )}
           {!items.length && s.syncing ? (
             <div className="empty">Importing public contributions from GitHub…</div>
+          ) : centers.some(([id]) => id === page) ? (
+            <Health {...props} search={path.search} />
           ) : ['inbox', 'issues', 'pull-requests', 'notifications'].includes(page) ? (
             <Lists {...props} />
           ) : ['repositories', 'discover'].includes(page) ? (

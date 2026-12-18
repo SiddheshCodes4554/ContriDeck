@@ -142,24 +142,29 @@ async function searchWindow(ctx, q, lo = Date.UTC(2008, 0), hi = Date.now(), par
   }
 }
 
+const commentFields = 'id author { login __typename } createdAt updatedAt body url'
+const threadFields = `id path line isResolved isOutdated
+  comments(first:1) { totalCount nodes { ${commentFields} } }
+  latest:comments(last:1) { nodes { ${commentFields} } }`
+
 const detailQuery = `
 query($ids:[ID!]!) {
   nodes(ids:$ids) {
     ... on Issue {
       id url issueState:state updatedAt repository { isPrivate nameWithOwner primaryLanguage { name } }
-      comments(last:10) { nodes { author { login } createdAt body url } }
+      comments(last:10) { nodes { ${commentFields} } }
     }
     ... on PullRequest {
       id url state updatedAt repository { isPrivate nameWithOwner primaryLanguage { name } }
-      comments(last:10) { nodes { author { login } createdAt body url } }
+      comments(last:10) { nodes { ${commentFields} } }
       isDraft mergedAt reviewDecision mergeable mergeStateStatus headRefOid
       latestReviews(first:50) {
         pageInfo { hasNextPage }
-        nodes { state author { login } submittedAt body url commit { oid } }
+        nodes { id state author { login __typename } submittedAt updatedAt body url commit { oid } }
       }
       reviewThreads(first:100) {
         pageInfo { hasNextPage endCursor }
-        nodes { isResolved isOutdated }
+        nodes { ${threadFields} }
       }
       commits(last:1) { nodes { commit { oid statusCheckRollup {
         id state contexts(first:100) {
@@ -208,13 +213,30 @@ function reviewState(reviews, sha, complete) {
   return reviews.some((r) => r.state === 'COMMENTED') ? 'COMMENTED' : 'UNKNOWN'
 }
 
+function preview(comment, limit) {
+  let body = comment.body ?? ''
+  // Strip generated controls before truncating so the review text survives.
+  if (/^coderabbitai(\[bot\])?$/i.test(comment.author?.login ?? '')) {
+    body = body
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<a\b[^>]*>\s*<picture\b[\s\S]*?<\/picture>\s*<\/a>/gi, '')
+      .trim()
+  }
+  return body.length > limit ? body.slice(0, limit - 1) + '\u2026' : body
+}
+
 function events(reviews, comments = []) {
   return [...comments, ...reviews]
     .filter((x) => x && (x.createdAt || x.submittedAt))
     .map((x) => ({
       at: x.createdAt || x.submittedAt,
+      id: x.id,
+      revision: x.updatedAt || x.createdAt || x.submittedAt,
+      bot: x.author?.__typename === 'Bot' || x.author?.type === 'Bot',
+      decision: x.state,
+      commit: x.commit?.oid,
       actor: x.author?.login || 'Deleted user',
-      text: ((x.state ? x.state + ' - ' : '') + (x.body ?? '')).slice(0, 500),
+      text: ((x.state ? x.state + ' - ' : '') + preview(x, 500)).slice(0, 530),
       url: x.url,
     }))
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -226,7 +248,7 @@ async function expand(ctx, id, connection, kind) {
   const field = kind === 'threads' ? 'reviewThreads' : 'contexts'
   const fragment =
     kind === 'threads'
-      ? 'PullRequest { reviewThreads(first:100,after:$cursor){ nodes { isResolved isOutdated }'
+      ? `PullRequest { reviewThreads(first:100,after:$cursor){ nodes { ${threadFields} }`
       : 'StatusCheckRollup { contexts(first:100,after:$cursor){ nodes { ... on CheckRun { name conclusion status } ... on StatusContext { context state } }'
   const query =
     'query($id:ID!,$cursor:String!){ node(id:$id){ ... on ' +
@@ -287,6 +309,44 @@ async function graphqlDetails(ctx, items) {
         ctx.warn.add('Review previews include up to 50 reviewers.')
       if (node.reviewThreads) {
         const threads = await expand(ctx, item.id, node.reviewThreads, 'threads')
+        if (['OPEN', 'DRAFT'].includes(item.state)) {
+          const conversations = threads.nodes
+            .filter((t) => t?.id && t.comments?.nodes?.[0])
+            .map((t) => {
+              const first = t.comments.nodes[0]
+              const last = t.latest?.nodes?.[0] || first
+              return {
+                id: t.id,
+                path: t.path,
+                line: t.line,
+                resolved: t.isResolved,
+                outdated: t.isOutdated,
+                actor: first.author?.login || 'Deleted user',
+                bot: first.author?.__typename === 'Bot',
+                text: preview(first, 1200),
+                url: first.url,
+                at: last.createdAt,
+                revision: [first.updatedAt, last.updatedAt, last.createdAt].filter(Boolean).sort().at(-1),
+                count: t.comments.totalCount,
+                reply:
+                  last.id !== first.id
+                    ? {
+                        actor: last.author?.login || 'Deleted user',
+                        text: preview(last, 700),
+                        url: last.url,
+                      }
+                    : undefined,
+              }
+            })
+            .sort(
+              (a, b) =>
+                Number(a.resolved || a.outdated) - Number(b.resolved || b.outdated) ||
+                b.at.localeCompare(a.at),
+            )
+          item.conversations = conversations.slice(0, 30)
+          item.partialThreads =
+            !threads.complete || conversations.length !== threads.nodes.length || conversations.length > 30
+        }
         if (threads.complete)
           item.threads = threads.nodes.filter((t) => !t.isResolved && !t.isOutdated).length
       }
@@ -327,6 +387,7 @@ async function publicDetails(ctx, items) {
               ? 'MERGEABLE'
               : 'UNKNOWN'
       const reviews = (await ctx.request(path + '/reviews?per_page=100')).map((r) => ({
+        id: r.node_id,
         state: r.state,
         commit: { oid: r.commit_id },
         submittedAt: r.submitted_at,

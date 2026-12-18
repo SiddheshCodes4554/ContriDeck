@@ -70,7 +70,49 @@ test('authenticated sync follows thread/check cursors and filters outdated findi
             repository: { nameWithOwner: 'acme/test', isPrivate: false },
             state: 'OPEN',
             reviewDecision: 'CHANGES_REQUESTED',
-            reviewThreads: conn([{ isOutdated: false, isResolved: false }], true),
+            comments: conn([
+              {
+                createdAt: '2026-12-03T00:00:00Z',
+                author: { login: 'coderabbitai' },
+                body:
+                  '<!-- generated --><a href="x"><picture>' +
+                  'x'.repeat(800) +
+                  '</picture></a> > ## Reviews paused',
+              },
+            ]),
+            reviewThreads: conn(
+              [
+                {
+                  id: 'thread',
+                  path: 'a.ts',
+                  line: 5,
+                  comments: {
+                    totalCount: 2,
+                    nodes: [
+                      {
+                        id: 'c',
+                        author: { login: 'bot', __typename: 'Bot' },
+                        body: 'Check',
+                        createdAt: '2026-12-03T00:00:00Z',
+                      },
+                    ],
+                  },
+                  latest: {
+                    nodes: [
+                      {
+                        id: 'd',
+                        author: { login: 'alex' },
+                        createdAt: '2026-12-04T00:00:00Z',
+                        body: 'fixed',
+                      },
+                    ],
+                  },
+                  isOutdated: false,
+                  isResolved: false,
+                },
+              ],
+              true,
+            ),
             headRefOid: 'sha',
             commits: {
               nodes: [
@@ -94,7 +136,11 @@ test('authenticated sync follows thread/check cursors and filters outdated findi
     items: [item],
   } = await syncGithub({ login: 'alex', token: 'test' })
   assert.equal(item.review, 'CHANGES_REQUESTED')
+  assert.equal(item.events[0].text, '> ## Reviews paused')
   assert.equal(item.threads, 1)
+  assert.equal(item.conversations[0].reply.actor, 'alex')
+  assert.equal(item.conversations[0].bot, true)
+  assert.equal(item.conversations[0].line, 5)
   assert.equal(item.ci, 'FAILING')
   assert.equal(item.checks.length, 2)
 })

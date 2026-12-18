@@ -149,6 +149,9 @@ try {
       '/demo/pull-requests',
       '/demo/issues',
       '/demo/repositories',
+      '/demo/health',
+      '/demo/reviews',
+      '/demo/follow-ups',
       '/demo/analytics',
       '/demo/discover',
       '/demo/programs',
@@ -183,11 +186,11 @@ try {
         await js('document.querySelector(".guided .summaryGrid button:nth-child(3)").click()')
         await until('document.querySelectorAll(".guided [data-item]").length===28')
         await pressTour('Return to lesson')
-        await until('document.querySelector(".guided footer b")?.textContent==="Step 1 of 17"')
+        await until('document.querySelector(".guided footer b")?.textContent==="Step 1 of 18"')
         await pressTour('Next')
         await pressTour('Back')
-        for (let n = 1; n <= 17; n++) {
-          await until('document.querySelector(".guided footer b")?.textContent==="Step ' + n + ' of 17"')
+        for (let n = 1; n <= 18; n++) {
+          await until('document.querySelector(".guided footer b")?.textContent==="Step ' + n + ' of 18"')
           await wait(n === 1 ? 260 : 110)
           if ([1, 2, 4, 5, 12, 17].includes(n)) await snap('tour-' + width + '-' + n)
           const clipped = await js(
@@ -229,7 +232,7 @@ try {
             await pressTour('Save note')
             await until('document.querySelector(".guided .cd-detail").innerText.includes("Saved")')
           }
-          await pressTour(n === 17 ? 'Finish tour' : 'Next')
+          await pressTour(n === 18 ? 'Finish tour' : 'Next')
         }
         await until('!document.querySelector("dialog")')
         assert.equal(await js('localStorage.getItem("deck:/demo")'), before)
@@ -248,8 +251,34 @@ try {
       }
       const overflow = await js('document.documentElement.scrollWidth-document.documentElement.clientWidth')
       if (overflow) errors.push(path + ' overflow ' + width + ': ' + overflow)
-      if (['/', '/demo', '/demo/analytics', '/demo/programs'].includes(path))
+      if (
+        [
+          '/',
+          '/demo',
+          '/demo/health',
+          '/demo/reviews',
+          '/demo/follow-ups',
+          '/demo/analytics',
+          '/demo/programs',
+        ].includes(path)
+      )
         await snap('deck' + width + path.replaceAll('/', '_'))
+      if (path === '/demo/reviews') {
+        await js('document.querySelector(".reviewEntry .btn").click()')
+        await until('document.querySelector(".reviewEntry .btn")?.textContent.includes("Undo")')
+        await until('localStorage.getItem("deck:/demo").includes("addressed")')
+        await js('document.querySelector(".reviewEntry .btn").click()')
+      }
+      if (path === '/demo/follow-ups') {
+        await js('document.querySelector(".followActions .btn").click()')
+        await until(
+          'document.querySelector(".healthCenter").innerText.includes("Scheduled") && document.querySelector(".healthCenter").innerText.includes("Clear reminder")',
+        )
+        await js(
+          'Array.from(document.querySelectorAll(".followActions .btn")).find(b=>b.textContent==="Clear reminder").click()',
+        )
+        await until('!document.querySelector(".healthCenter").innerText.includes("Clear reminder")')
+      }
       if (path === '/') {
         // The floating navbar should contain every visible control, even before scrolling.
         for (const navWidth of width === 1440 ? [1081, 1024, 1440] : [320, 390]) {
