@@ -1,3 +1,4 @@
+import { adminRequest } from './admin.mjs'
 import { hash, random, seal, open, oauthClient } from './oauth.mjs'
 import { syncGithub, discover } from './github.mjs'
 import { redisStore } from './cloud-store.mjs'
@@ -61,6 +62,19 @@ export function createCloudApp(
         (req.headers.get('cookie') || '').split(/; */).map((c) => c.split('=')),
       )
       const ip = hash(req.headers.get('x-real-ip') || 'anonymous')
+      if (path === '/api/admin') {
+        const result = await adminRequest({
+          env,
+          store,
+          secure: true,
+          cookies,
+          get,
+          body: get ? null : await req.json().catch(() => null),
+          cursor: q.get('cursor') || '0',
+          ip,
+        })
+        return json(result.data, result.status, result.cookie ? { 'Set-Cookie': result.cookie } : {})
+      }
       if (path === '/auth/github' && get) {
         if (!(await store.limit('oauth:' + ip, 15, 60))) return fail(429, 'Please retry in one minute.')
         const verifier = random(),
@@ -106,6 +120,11 @@ export function createCloudApp(
       }
       const account = parseAccount(cookies[sessionName])
       const { id, digest } = account || {}
+      if (!get && path === '/api/presence') {
+        if (!account || String(id) !== req.headers.get('x-workspace-id') || !(await store.touch(id, digest)))
+          return fail(401, 'Sign in again.')
+        return json({ ok: true })
+      }
       const row = account ? await store.get(id, digest) : null
       if (get && path === '/api/session' && !row) return json({ configured: true })
       if (get && ['/api/public', '/api/discover'].includes(path)) {

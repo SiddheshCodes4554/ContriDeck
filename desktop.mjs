@@ -1,13 +1,22 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { createApp } from './server.mjs'
 import { localLogin } from './local-github.mjs'
 import { execFile } from 'node:child_process'
 
+const localEnv = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {}
 const base = 'http://localhost:4173'
 const desktop = localLogin(undefined, (code) => {
   console.log('One-time pairing code (valid 10 minutes): ' + code)
 })
 const app = createApp(
-  { APP_URL: base, DB_PATH: 'contrideck-local.sqlite', SYNC_MINUTES: process.env.SYNC_MINUTES },
+  {
+    ADMIN_USERNAME: process.env.ADMIN_USERNAME ?? localEnv.ADMIN_USERNAME,
+    ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH ?? localEnv.ADMIN_PASSWORD_HASH,
+    APP_URL: base,
+    DB_PATH: 'contrideck-local.sqlite',
+    SYNC_MINUTES: process.env.SYNC_MINUTES,
+  },
   fetch,
   undefined,
   undefined,

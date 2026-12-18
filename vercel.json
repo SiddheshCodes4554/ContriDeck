@@ -9,6 +9,8 @@
     }
   },
   "rewrites": [
+    { "source": "/api/admin", "destination": "/api/deck?route=api/admin" },
+    { "source": "/api/presence", "destination": "/api/deck?route=api/presence" },
     {
       "source": "/api/session",
       "destination": "/api/deck?route=api/session"

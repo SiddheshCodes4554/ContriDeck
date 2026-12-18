@@ -1,3 +1,4 @@
+import { adminRequest } from './admin.mjs'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { random, hash, seal, open, oauthClient } from './oauth.mjs'
@@ -49,6 +50,38 @@ export function createApp(
   if (db.prepare('PRAGMA user_version').get().user_version > 1) throw new Error('Unsupported schema')
   db.exec(readFileSync(new URL('./migrations/001.sql', import.meta.url), 'utf8'))
   const sql = (text) => db.prepare(text)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS account_activity(
+      owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      registered INTEGER, connected INTEGER, seen INTEGER
+    ) STRICT;
+    INSERT OR IGNORE INTO account_activity(owner) SELECT id FROM users;
+    CREATE TRIGGER IF NOT EXISTS account_created AFTER INSERT ON users BEGIN
+      INSERT INTO account_activity(owner,registered) VALUES(new.id,unixepoch()*1000);
+    END;
+    CREATE TABLE IF NOT EXISTS admin_sessions(digest TEXT PRIMARY KEY, expires INTEGER NOT NULL) STRICT;
+  `)
+  const adminStore = {
+    limit: allowed,
+    startAdmin(digest, ttl) {
+      sql('DELETE FROM admin_sessions WHERE expires<=?').run(Date.now())
+      sql('INSERT INTO admin_sessions VALUES(?,?)').run(digest, Date.now() + ttl * 1000)
+    },
+    revokeAdmin: (d) => sql('DELETE FROM admin_sessions WHERE digest=?').run(d),
+    checkAdmin: (d) => sql('SELECT 1 FROM admin_sessions WHERE digest=? AND expires>?').get(d, Date.now()),
+    directory(cursor) {
+      const records = sql(`SELECT id,login,registered,connected,seen,credential IS NOT NULL as linked,
+        EXISTS (SELECT 1 FROM sessions WHERE owner=users.id AND expires>?) AS active
+        FROM users LEFT JOIN account_activity ON users.id=account_activity.owner
+        WHERE id>? ORDER BY id LIMIT 201`).all(Date.now(), Number(cursor))
+      return {
+        next: records.length > 200 ? String(records[199].id) : '0',
+        rows: records
+          .slice(0, 200)
+          .map((r) => [r.id, r.login, r.registered, r.connected, r.seen, r.linked, r.active]),
+      }
+    },
+  }
   const contributions = (id) =>
     sql('SELECT record FROM contributions WHERE owner=?')
       .all(id)
@@ -200,6 +233,20 @@ export function createApp(
       if (!get && req.headers.origin !== base.origin) return fail(403, 'Invalid origin')
       if (get && path === '/health') return json({ ok: sql('SELECT 1 AS ok').get().ok === 1 })
       const ip = req.socket.remoteAddress
+      if (path === '/api/admin') {
+        const result = await adminRequest({
+          env,
+          store: adminStore,
+          secure,
+          cookies,
+          get,
+          body: get ? null : await jsonBody(req),
+          cursor: params.get('cursor') || '0',
+          ip,
+        })
+        if (result.cookie) res.setHeader('Set-Cookie', result.cookie)
+        return json(result.data, result.status)
+      }
       const digest = sessionHash(cookies[prefix + 'sid'] || '')
       const row = sql(
         'SELECT users.* FROM sessions JOIN users ON users.id=owner WHERE digest=? AND expires>?',
@@ -245,6 +292,7 @@ export function createApp(
           sql(
             'INSERT INTO users(id,login,credential) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET login=excluded.login,credential=excluded.credential,due=0,failures=0',
           ).run(id, login, seal(id, grant, oauth.key))
+          sql('UPDATE account_activity SET connected=?,seen=? WHERE owner=?').run(Date.now(), Date.now(), id)
           const sid = random()
           sql('DELETE FROM sessions WHERE digest=?').run(digest)
           sql('INSERT INTO sessions VALUES(?,?,?)').run(sessionHash(sid), id, Date.now() + 14 * day)
@@ -282,6 +330,7 @@ export function createApp(
           sql(
             'INSERT INTO users(id,login,credential) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET login=excluded.login,credential=excluded.credential,due=0,failures=0',
           ).run(id, login, randomBytes(32))
+          sql('UPDATE account_activity SET connected=?,seen=? WHERE owner=?').run(Date.now(), Date.now(), id)
           const sid = random()
           sql('INSERT INTO sessions VALUES(?,?,?)').run(sessionHash(sid), id, Date.now() + day)
           cookie('sid', sid, 86400)
@@ -311,6 +360,10 @@ export function createApp(
         const id = row.id
         if (!get && req.headers['x-workspace-id'] && req.headers['x-workspace-id'] !== String(id))
           return fail(409, 'Account changed. Reload this tab before saving.')
+        if (!get && path === '/api/presence') {
+          sql('UPDATE account_activity SET seen=? WHERE owner=?').run(Date.now(), id)
+          return json({ ok: true })
+        }
         if (get && ['/api/session', '/api/export'].includes(path)) {
           if (path === '/api/export')
             res.setHeader('Content-Disposition', 'attachment; filename="contrideck.json"')
