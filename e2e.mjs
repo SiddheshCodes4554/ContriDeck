@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync } from 'node:crypto'
 import { createApp } from './server.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -45,7 +46,21 @@ const desktop = localLogin(async (path) => {
   throw Error('Unexpected request')
 })
 const launch = desktop.renew()
-const server = createApp({ APP_URL: base, DB_PATH: ':memory:' }, fetch, undefined, undefined, desktop)
+const pass = randomBytes(16).toString('hex'),
+  salt = randomBytes(16).toString('hex')
+const server = createApp(
+  {
+    ADMIN_USERNAME: 'test',
+    ADMIN_PASSWORD_HASH:
+      salt + ':' + scryptSync(pass, salt, 32, { N: 32768, maxmem: 64 * 1024 * 1024 }).toString('hex'),
+    APP_URL: base,
+    DB_PATH: ':memory:',
+  },
+  fetch,
+  undefined,
+  undefined,
+  desktop,
+)
 server.listen(4302, '127.0.0.1')
 const profile = mkdtempSync(join(process.env.SHOTS || tmpdir(), 'contrideck-'))
 const chrome = spawn(
@@ -526,6 +541,27 @@ try {
   await snap('inline-mobile')
   console.log('GitHub Markdown, bot alerts, filtered HTML and mobile layout passed.')
   console.log('Keyboard triage, reminders, private notes and public import sizes passed.')
+  await send('Page.navigate', { url: base + '/admin' })
+  await until('!!document.querySelector(".admLogin button:enabled")')
+  await js(
+    'document.querySelector("input[name=username]").value="test";document.querySelector("input[name=password]").value="' +
+      pass +
+      '";document.querySelector(".admLogin button").click()',
+  )
+  await until('document.querySelector(".admList")?.innerText.includes("desktop-fixture")')
+  for (const width of [1440, 390]) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+    await wait(200)
+    assert.equal(await js('document.documentElement.scrollWidth-document.documentElement.clientWidth'), 0)
+    await snap('admin' + width)
+  }
+  await js('document.querySelector(".admBar button").click()')
+  await until('!!document.querySelector(".admLogin button:enabled")')
   assert.deepEqual(errors, [])
   console.log('Desktop and mobile routes, overflow checks, drawer and persisted archive passed.')
 } finally {

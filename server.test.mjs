@@ -1,15 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
-import { randomBytes, createHash } from 'node:crypto'
+import { randomBytes, createHash, scryptSync } from 'node:crypto'
 import { once } from 'node:events'
 import { createApp } from './server.mjs'
 
 const origin = 'http://localhost:4173'
 
-async function fixture(t, importer, desktop) {
+async function fixture(t, importer, desktop, extra = {}) {
   const seen = []
   const env = {
+    ...extra,
     DB_PATH: ':memory:',
     TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     AUTH_GITHUB_SECRET: 'example',
@@ -210,4 +211,49 @@ test('pairing retries after a network failure and is unavailable on hosted mode'
   assert.equal((await desktop.pair(code)).login, 'dev')
   const { call } = await fixture(t)
   assert.equal((await call('/api/pair', '', { code })).status, 401)
+})
+
+test('admin directory separates access, tracks sign-ins, live presence and deletion', async (t) => {
+  const password = randomBytes(16).toString('hex'),
+    salt = randomBytes(16).toString('hex')
+  const { call, login } = await fixture(t, async () => ({ items: [] }), null, {
+    ADMIN_USERNAME: 'owner',
+    ADMIN_PASSWORD_HASH:
+      salt + ':' + scryptSync(password, salt, 32, { N: 32768, maxmem: 64 * 1024 * 1024 }).toString('hex'),
+  })
+  const path = '/api/admin'
+  const user = await login(13)
+  assert.equal((await call(path, user)).status, 401)
+  const creds = { username: 'owner', password }
+  assert.equal((await call(path, '', creds, 'https://bad.example')).status, 403)
+  assert.equal((await call(path, '', { ...creds, password: 'wrong' })).status, 401)
+  const signed = await call(path, '', creds)
+  assert.match(signed.cookie, /HttpOnly; SameSite=Strict/)
+  const admin = signed.cookie.split(';')[0]
+  const list = async () => (await call(path, admin)).body.users
+  assert.equal((await call('/api/presence', user, {})).status, 200)
+  const [row] = await list()
+  assert.deepEqual(Object.keys(row).sort(), [
+    'connected',
+    'connectedAt',
+    'id',
+    'live',
+    'login',
+    'registered',
+    'seen',
+  ])
+  assert.equal(row.login, 'user13')
+  assert.ok(row.live && row.connected && row.registered)
+  await call('/api/disconnect', user, {})
+  assert.equal((await list())[0].connected, false)
+  assert.equal((await list())[0].live, false)
+  const again = await login(13)
+  assert.equal((await list()).length, 1)
+  assert.equal((await list())[0].registered, row.registered)
+  await call('/api/delete', again, {})
+  assert.deepEqual(await list(), [])
+  await call(path, admin, { action: 'logout' })
+  assert.equal((await call(path, admin)).status, 401)
+  for (let n = 0; n < 3; n++) await call(path, '', {})
+  assert.equal((await call(path, '', creds)).status, 429)
 })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes, createHash } from 'node:crypto'
+import { randomBytes, createHash, scryptSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createCloudApp } from './cloud.mjs'
 import { redisStore } from './cloud-store.mjs'
@@ -143,4 +143,44 @@ test('Redis REST adapter enforces session binding and expiration', async () => {
   assert.equal(await store.get(9, 'other'), null)
   until = 0
   assert.equal(await store.get(9, 'digest'), null)
+})
+
+test('hosted admin is isolated across cold starts, handles old accounts and excludes idle users', async () => {
+  const salt = randomBytes(16).toString('hex'),
+    password = randomBytes(16).toString('hex')
+  const config = {
+    ...env,
+    ADMIN_USERNAME: 'owner',
+    ADMIN_PASSWORD_HASH:
+      salt + ':' + scryptSync(password, salt, 32, { N: 32768, maxmem: 64 * 1024 * 1024 }).toString('hex'),
+  }
+  const keys = new Set()
+  const store = {
+    limit: () => true,
+    startAdmin: (k) => keys.add(k),
+    checkAdmin: (k) => keys.has(k),
+    revokeAdmin: (k) => keys.delete(k),
+    directory: async () => ({ next: '0', rows: [['7', 'test', '', '', Date.now() - 130000, 1, 1]] }),
+  }
+  const run = (cookie = '', body) =>
+    createCloudApp(config, { store })(
+      new Request(origin + '/api/deck?route=api/admin', {
+        method: body ? 'POST' : 'GET',
+        headers: { cookie, origin },
+        body: JSON.stringify(body),
+      }),
+    )
+  assert.equal((await run()).status, 401)
+  const auth = await run('', { username: 'owner', password })
+  const cookie = auth.headers.get('set-cookie')
+  assert.match(cookie, /__Host-cd_admin=.*HttpOnly; SameSite=Strict; Max-Age=3600; Secure/)
+  const sid = cookie.split(';')[0]
+  const response = await run(sid)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  const { users } = await response.json()
+  assert.equal(users[0].live, false)
+  assert.equal(users[0].registered, null)
+  assert.equal(users[0].connected, true)
+  await run(sid, { action: 'logout' })
+  assert.equal((await run(sid)).status, 401)
 })
