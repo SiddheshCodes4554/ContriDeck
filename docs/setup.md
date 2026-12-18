@@ -47,3 +47,20 @@ Sessions expire after 14 days. The server hashes random session IDs and uses Htt
 - A failed callback may mean cookies were blocked, the code was reused, authorization took longer than ten minutes, credentials are invalid or connectivity failed. Start a fresh sign-in.
 - Missing checks or reviews may reflect upstream access, incomplete results or request limits. Verify directly on GitHub. A stale snapshot after network failure stays available until a successful refresh.
 - Run `node --test server.test.mjs` for loopback tests with mocked GitHub responses and in-memory SQLite. These tests do not prove live access. Run `npm test` for the project suite.
+
+## Account administration
+
+Open `/admin` on the server whose accounts you want to inspect. The local launcher, standalone server and Vercel deployment each use their own data store. The directory is disabled until both server variables are configured. Never prefix them with VITE_.
+
+1. Choose a unique administrator username and a long random password from a password manager.
+2. Generate the salted hash locally. For example, in PowerShell 7, use the following command with a single-line ASCII password. The prompt masks input. Only the salt and hash are printed.
+
+```powershell
+Read-Host -MaskInput 'Admin password' | node -e "const c=require('node:crypto'),s=c.randomBytes(16).toString('hex'),p=require('node:fs').readFileSync(0,'utf8').trimEnd(); if(p.length<16||p.length>256)throw Error('Use 16 to 256 characters');console.log(s+':'+c.scryptSync(p,s,32,{N:32768,maxmem:67108864}).toString('hex'))"
+```
+
+3. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` in the ignored local .env or in Vercel production environment variables. Use the full salt:hash output. Restart the server or redeploy. Changing either value invalidates existing admin cookies. Sign out after use. Sessions expire after one hour.
+
+The directory lists retained GitHub accounts, including disconnected users. Existing accounts can lack registration or login dates. Account deletion removes the activity record. Live means an active session with a sign-in or visible workspace update within two minutes. Demo and public lookups are excluded. The page refreshes every 30 seconds while visible.
+
+Connected indicates stored credentials, not a live check against GitHub. Hosted logout clears the connection. Standalone server logout ends the session but retains the connection for scheduled imports until disconnect. The directory cannot detect external revocation immediately.
