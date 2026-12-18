@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 236" width="1200" height="236" role="img" aria-labelledby="name">
+  <title id="name">contriDeck — An open source contributor’s workspace</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".4"><stop stop-color="#131323"/><stop offset="1" stop-color="#261e55"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#7557ff" stop-opacity=".42"/><stop offset="1" stop-color="#7557ff" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.2" fill="#a79aff" opacity=".24"/></pattern>
+    <clipPath id="frame"><rect width="1200" height="236" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="236" fill="url(#bg)"/>
+    <ellipse cx="910" cy="140" rx="385" ry="225" fill="url(#glow)"/>
+    <rect x="552" width="648" height="236" fill="url(#grid)"/>
+    <g transform="translate(62 52) scale(2.25)">
+      <path fill="#7155fa" d="M1 24 12 17 35 22 18 34Z"/>
+      <path fill="#9b83ff" d="M1 17 17 7 35 16 18 27Z"/>
+      <path fill="#c3b0ff" d="M1 10 17 1 35 10 18 20Z"/>
+    </g>
+    <g font-family="Inter,Arial,sans-serif">
+      <text x="161" y="118" fill="#faf9ff" font-size="80" font-weight="700" letter-spacing="-4">contriDeck</text>
+      <text x="69" y="175" fill="#d1ccf5" font-size="26">Your workspace for open source contributions</text>
+    </g>
+    <g fill="none" stroke-width="5" stroke-linecap="round">
+      <path d="M660 118H1220" stroke="#baaaff"/>
+      <path d="M732 118C784 118 784 50 836 50H976C1028 50 1028 118 1080 118" stroke="#9276ff"/>
+      <path d="M828 118C880 118 880 186 932 186H1220" stroke="#65d9c5"/>
+      <g fill="#251e49" stroke="#c5b6ff">
+        <circle cx="732" cy="118" r="10"/><circle cx="828" cy="118" r="10"/><circle cx="954" cy="118" r="10"/>
+        <circle cx="850" cy="50" r="10" stroke="#a690ff"/><circle cx="951" cy="50" r="10" stroke="#a690ff"/>
+        <circle cx="954" cy="186" r="10" stroke="#78e1d1"/><circle cx="1130" cy="186" r="10" stroke="#78e1d1"/>
+      </g>
+      <circle cx="1080" cy="118" r="37" fill="#ac95ff" opacity=".16"/>
+      <circle cx="1080" cy="118" r="24" fill="#7050e2" stroke="#dfd7ff"/>
+      <path d="m1070 118 7 7 14-15" stroke="white" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

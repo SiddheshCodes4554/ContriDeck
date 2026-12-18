@@ -1,65 +1,155 @@
-# contriDeck
+<p align="center">
+  <img src="docs/images/banner.svg" alt="contriDeck — Your workspace for open source contributions" width="100%">
+</p>
 
-Track public open source work across repositories. Start with the action inbox to see review requests, conflicts, failing checks, assigned issues and personal reminders. Open an item to inspect its evidence. Use Analytics to compare outcomes across repositories and Programs to keep GSoC research and goals private.
+<p align="center">
+  <a href="https://contri-deck.vercel.app/demo"><strong>Try the demo</strong></a> &nbsp; · &nbsp;
+  <a href="https://contri-deck.vercel.app/">Open contriDeck</a> &nbsp; · &nbsp;
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
+  <a href="docs/vercel.md">Deploy on Vercel</a>
+</p>
 
-### PR health and follow-ups
+<p align="center">
+  See which pull requests need a fix, which are waiting for review, and where a maintainer just replied.<br>
+  Track public GitHub contributions across repositories and keep your notes and reminders private.
+</p>
 
-Open **Contributions → PR health** to inspect checks, merge conflicts, reviews and open threads across repositories. Select **Feedback** on a PR to narrow the Review tracker to that PR. Connected sync imports up to 30 inline thread previews per open PR, prioritizing active threads, plus 12 recent review and discussion events. A thread shows its first comment and latest reply. Use the GitHub links for full context. Marking feedback addressed is private and applies to that revision. A new reply can bring it back after sync.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/night.webp">
+  <img src="docs/images/overview.webp" alt="contriDeck overview with 47 pull requests, 28 merges, four awaiting review and five items needing attention" width="100%">
+</picture>
 
-**Follow-ups** queues quiet PRs and issues after seven days by default. Filter by repository to change the interval. Blockers, draft status, pending checks and approvals suppress automatic suggestions. You can schedule a specific private reminder in the item drawer. Copy and edit a draft, post it yourself on GitHub, then log the follow-up to restart the interval. The History filter shows up to 20 logged dates per item. New responses appear after refresh. No messages or emails are sent by the app.
+<p align="center"><sub>All screenshots use sample contributions. The interactive demo needs no GitHub account.</sub></p>
 
-## Deploy on Vercel
+## From a failing check to a follow-up
 
-Follow [the Vercel setup guide](docs/vercel.md) for production GitHub sign-in, persistent storage and verification. This path runs without the Windows launcher, GitHub CLI or a pairing code.
+Open the [demo workspace](https://contri-deck.vercel.app/demo) and select **Workspace tour** for a guided walkthrough. Or try this workflow with the sample pull requests.
 
-## Run the packaged app
+1. **Find the blocker.** In **Overview**, open the failing browser test under **Needs your attention**. The **Checks** tab shows which job failed. For a broader view, open **PR health** to compare checks, conflicts, requested changes and open threads.
+2. **Read the feedback.** In **Review tracker**, filter by **Unresolved**. The sample Vite PR has a bot suggestion and a human review on different files. Mark one addressed privately. GitHub keeps its resolution state, and a new reply brings the thread back after sync.
+3. **Decide when to follow up.** Open **Follow-ups** and pick a quiet PR. Set a reminder, dismiss the suggestion until activity changes, or edit a draft. You choose what to post on GitHub. Logging a sent follow-up restarts the waiting period.
 
-Use Node.js 22.15 or newer. On Windows run Start-contriDeck.cmd from the extracted folder. On other platforms run `npm run desktop` from that folder. The included dist build needs no npm installation to run. Open [the home page](http://localhost:4173) or [the demo](http://localhost:4173/demo). Keep the process running. The experimental SQLite notice on Node 22 is expected.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/health.webp"><img src="docs/images/health.webp" alt="Dark PR health view with requested changes and a failed CI job"></a>
+      <br><strong>PR health</strong><br>Check the reason and suggested next action for each PR.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/reviews.webp"><img src="docs/images/reviews.webp" alt="Unresolved review threads with author, file and line number"></a>
+      <br><strong>Review tracker</strong><br>Search by reviewer, file or comment and separate people from bots.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/follow-ups.webp"><img src="docs/images/follow-ups.webp" alt="Follow-up queue with an editable draft and reminder controls"></a>
+      <br><strong>Follow-ups</strong><br>Set a waiting period per repository and see who responded.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/analytics.webp"><img src="docs/images/analytics.webp" alt="Analytics showing contribution outcomes for a selected date range"></a>
+      <br><strong>Analytics</strong><br>Compare outcomes across repositories and time periods.
+    </td>
+  </tr>
+</table>
 
-For your personal workspace, sign in to GitHub CLI on this computer, then click **Connect with GitHub** in the tab opened by the launcher. If prompted, paste the pairing code from the contriDeck terminal. Press Enter there for a new code. The launcher never needs a personal access token or an OAuth secret. Keep the terminal open during use.
+## Beyond pull requests
 
-| Workspace | Behavior |
-| --- | --- |
-| /demo | Synthetic example contributions. Browser-local notes and preferences. Reset in Settings. |
-| /public/USERNAME | Read-only public lookup. Uses the server, with direct browser fallback when the GitHub request fails. Anonymous GitHub quota limits apply. Browser-local preferences. |
-| /app | Personal launcher uses GitHub CLI. Hosted mode uses OAuth. Both support private notes and scheduled imports. |
+| When you want to… | Open | What you can do |
+| --- | --- | --- |
+| Plan today's work | **Action inbox** | Prioritize assigned issues, review requests and reminders. Snooze work or archive it until something changes. |
+| Find a contribution | **Discover** | Search open issues, save opportunities and check the original discussion before starting. |
+| Catch up after a break | **Activity** | Review changes between imports and jump back to the relevant contribution. |
+| Prepare for GSoC | **Programs** | Track target organizations, research notes and milestones. Confirm dates against the [official timeline](https://developers.google.com/open-source/gsoc/timeline). |
+| Collect examples of your work | **Portfolio** | Bring contributions together for an application or project update. |
 
-The demo and public lookup do not prove ownership of a GitHub account. Never put secrets in notes. Browser-local workspaces are visible to anyone sharing that browser profile.
+## Choose a workspace
 
-## Develop from source
+| Workspace | How to start | Where your changes live |
+| --- | --- | --- |
+| Demo | Open [`/demo`](https://contri-deck.vercel.app/demo) with sample data | This browser. Reset the demo in Settings. |
+| Public lookup | Visit `/public/USERNAME` with a GitHub username | This browser. Anonymous GitHub rate limits apply. |
+| Personal | Choose **Connect with GitHub** on the hosted app or local launcher | Your connected workspace, using hosted OAuth or the local GitHub CLI. |
 
-Use npm with the included lockfile. Run commands in the project root.
+> [!NOTE]
+> contriDeck imports **public repositories only**. Notes, reminders and inbox actions stay in contriDeck. The app sends no emails and posts no comments. Anyone sharing your browser profile can see browser-local data. Keep credentials out of notes.
+
+## Run locally
+
+Install **Node.js 22.15+** with built-in SQLite enabled and npm. From a terminal, run
 
 ```sh
+git clone https://github.com/SiddheshCodes4554/ContriDeck.git
+cd ContriDeck
 npm ci
 npm run dev
 ```
 
-The dev command builds once and serves the client and API together. Restart after edits. To update the client while the server runs, use `npm run build` in a second terminal and reload. Migrations run on startup. The worker runs in the same Node process. See [configuration, deployment, troubleshooting and backups](docs/setup.md).
+Open [localhost:4173/demo](http://localhost:4173/demo). The development command builds the client once and starts the API and worker. After client edits, run `npm run build` in a second terminal and refresh. Restart the server after server changes.
 
-| Command | Purpose |
+<details>
+<summary><strong>Connect a personal workspace with GitHub CLI</strong></summary>
+
+Stop the development server first. With the client built, run
+
+```sh
+gh auth login
+npm run desktop
+```
+
+Choose **Connect with GitHub** in the launcher tab. If prompted, paste the pairing code from the terminal. Press Enter there to request a new code. Keep the terminal open while you work.
+
+The launcher binds to loopback and stores your workspace in `contrideck-local.sqlite`. It uses GitHub CLI credentials. You do not need to paste a token into the app. Node 22 may print an experimental SQLite notice.
+
+If you have an extracted package that already includes `dist`, start **Start-contriDeck.cmd** on Windows or run `npm run desktop` on other platforms. The prebuilt package can run without installing npm dependencies.
+
+</details>
+
+<details>
+<summary><strong>Self-host with GitHub OAuth</strong></summary>
+
+- **Vercel** — Follow the [Vercel guide](docs/vercel.md) for GitHub OAuth, persistent Redis storage, secrets and sign-in verification.
+- **Standalone Node** — Follow the [server guide](docs/setup.md) for a single persistent instance behind HTTPS with a protected SQLite volume. Migrations run on startup. Start the built app with `npm start`.
+
+Both hosted options require `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and a separate `TOKEN_ENCRYPTION_KEY` made from 32 random bytes encoded as base64. Store secrets in the deployment environment. Review the [security policy](SECURITY.md) before going live.
+
+</details>
+
+## How sync and reminders work
+
+**Imports are snapshots.** A refresh collects public PRs and issues you authored, plus open issues assigned to you. Results appear when the import finishes. Check the warning banner before relying on totals for a large account. Missing checks remain unknown.
+
+**Reminders start at seven days.** Select a repository in **Follow-ups** to adjust its interval. Drafts, known blockers, pending checks and approved PRs pause automatic suggestions. A private reminder takes priority. The **History** filter shows up to 20 logged dates per item.
+
+<details>
+<summary><strong>Coverage, limits and privacy</strong></summary>
+
+- Connected imports include up to 50 latest reviewers and ten recent discussion comments. The tracker shows up to 12 recent events and 30 inline thread previews per open PR, prioritizing active threads. Each preview includes the first comment and latest reply. Open GitHub for the full discussion.
+- Anonymous previews enrich up to six open PRs. Detail tabs load additional conversation, inline feedback, commits and files using the browser's anonymous GitHub quota.
+- Closed history uses overlapping time windows and daily reconciliation. Large histories can exceed the page budget. Scheduled imports do not use webhooks.
+- Activity is reconstructed from snapshots. Analytics show the imported cohorts and denominators. Incomplete histories cannot establish exact review turnaround times.
+- Discovery returns up to 30 open issues per query. Saved opportunities are snapshots. Verify assignments, guidelines and organization participation at the source.
+- Read and archive markers follow the last update timestamp. Cross-tab edits use the last successful save. Keep each account's preferences under 512 KiB.
+
+</details>
+
+## Contributing
+
+The client uses **React, TypeScript and Vite**. The Node backend reads GitHub REST and GraphQL data. Start with the [architecture](docs/architecture.md) or [GitHub API notes](docs/github-api-feasibility.md), then run the checks relevant to your change.
+
+| Command | Checks |
 | --- | --- |
-| npm run typecheck | Strict TypeScript client checks |
-| npm run lint | Unused symbol and server syntax checks |
-| npm test | Node integration tests with mocked GitHub, Vitest rule and outcome tests |
-| npm run build | Type check and Vite production build |
-| npm run test:e2e | Start a temporary loopback server on port 4302 and use a fresh Chromium profile. Set CHROME_PATH to the browser executable if Chrome is outside its default Windows path. |
-| npm run desktop | Start the loopback-only personal server using GitHub CLI and contrideck-local.sqlite |
-| npm start | Serve dist and the same-origin API |
+| `npm run typecheck` | Strict TypeScript types |
+| `npm run lint` | Unused symbols and server syntax |
+| `npm test` | Node integration tests with mocked GitHub responses and Vitest rules |
+| `npm run build` | Type checking and production client build |
+| `npm run test:e2e` | Browser flows in a fresh Chromium profile on port 4302. Set `CHROME_PATH` if Chrome is outside the default Windows location. |
 
-## What to verify before launch
+For UI changes, include desktop and mobile screenshots using the demo workspace. [Report a bug](https://github.com/SiddheshCodes4554/ContriDeck/issues/new) with reproduction steps. For sensitive issues, follow [SECURITY.md](SECURITY.md).
 
-Hosted OAuth requires GitHub access, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET and a separate base64 TOKEN_ENCRYPTION_KEY for 32 random bytes. See [setup](docs/setup.md) and [live verification](docs/implementation-roadmap.md). For the standalone Node server, deploy one persistent instance behind HTTPS with a protected writable SQLite volume. This project has no automatic deployment step.
-
-## Scope and limits
-
-- Imports cover public authored pull requests and issues, open assigned issues and bounded detail samples. Closed history uses overlapping time windows and daily reconciliation. Imports commit as a snapshot. A long first sync does not stream intermediate rows. Very large histories may hit the per-run page budget repeatedly. Warnings indicate incomplete coverage. No webhook or private repository access.
-- Anonymous previews enrich up to six open PRs. Signed-in snapshots include up to 50 latest reviewers, ten recent comments and paginated thread and check summaries. Public detail tabs load additional conversation, inline feedback, commit and file pages directly from GitHub on demand. They use anonymous browser quota. Missing checks stay unknown. A public user lookup and signed-in results can differ.
-- The activity feed reconstructs activity from available snapshots. It is not a complete event log. Inbox changes are local. Archive and read markers use the last update timestamp. Cross-tab preference edits use the last successful save. Keep each account's preferences under 512 KiB.
-- Discovery shows up to 30 open issues per query. Saved opportunities are snapshots. Review project guidelines, assignments, community discussion and existing PRs manually.
-- Analytics use imported cohorts and show denominators. Incomplete history prevents reliable first human review and requested-change turnaround times. Advanced column resizing, hosted portfolio publishing, managed job queues and production monitoring are outside this build. Notifications stay in the app.
-- The GSoC planner supports manual targets, private notes, editable preparation data and local milestones. Organizations are not automatically verified. Check the [official timeline](https://developers.google.com/open-source/gsoc/timeline) before making plans.
-
-## Design and engineering
-
-Read [research](docs/research.md), [competitors](docs/competitive-analysis.md), [requirements](docs/product-requirements.md), [GitHub capabilities](docs/github-api-feasibility.md), [design](docs/design-direction.md), [architecture](docs/architecture.md), [roadmap](docs/implementation-roadmap.md) and [security](SECURITY.md).
+<p align="center">
+  <a href="docs/product-requirements.md">Product</a> ·
+  <a href="docs/design-direction.md">Design</a> ·
+  <a href="docs/research.md">Research</a> ·
+  <a href="docs/competitive-analysis.md">Comparisons</a> ·
+  <a href="docs/implementation-roadmap.md">Roadmap</a>
+</p>
