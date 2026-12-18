@@ -1,0 +1,213 @@
+.adm {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 4% 48px;
+  color: var(--text);
+  font:
+    14px/1.5 'Instrument Sans',
+    sans-serif;
+}
+.adm p,
+.adm small,
+.admLabels {
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm [role='alert'] {
+  color: var(--red);
+}
+.adm h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -0.045em;
+}
+.admBar,
+.admBrand,
+.admHead,
+.admTools,
+.admTools label,
+.admStats span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admBar {
+  height: 76px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.admBrand {
+  font-size: 22px;
+  letter-spacing: -1px;
+  font-weight: 700;
+  color: var(--text);
+  gap: 8px;
+}
+.admBar button,
+.admTools label {
+  margin-left: auto;
+}
+.admHead {
+  margin: 44px 0 26px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.admStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 44px;
+}
+.admStats button,
+.admLogin form,
+.admList {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 24px;
+}
+.admStats button {
+  display: grid;
+  gap: 5px;
+}
+.admStats button[aria-pressed='true'],
+.admStats button:hover {
+  border-color: var(--accent);
+  background: #211e34;
+  color: var(--text);
+}
+.admStats strong {
+  font-size: 38px;
+  letter-spacing: -1.5px;
+}
+.admStats svg {
+  color: var(--accent);
+}
+.admStats button:nth-child(2) svg,
+.admRow b {
+  color: var(--green);
+}
+.admTools {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.admTools input {
+  padding-left: 36px;
+  width: 245px;
+}
+.admTools label {
+  position: relative;
+}
+.admTools label svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+}
+.admList {
+  padding: 0 20px;
+  margin-bottom: 18px;
+}
+.admList p,
+.admList button {
+  margin: 24px 0;
+}
+.admRow {
+  display: grid;
+  grid-template-columns: 1.35fr 0.95fr 1fr 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 17px 0;
+  overflow-wrap: anywhere;
+}
+.admRow + .admRow {
+  border-top: 1px solid var(--line);
+}
+.admRow small {
+  display: block;
+}
+.admRow a {
+  font-weight: 600;
+  color: var(--accent);
+}
+.admRow svg {
+  vertical-align: middle;
+  width: 14px;
+}
+.admLogin {
+  min-height: 96dvh;
+  display: grid;
+  place-items: center;
+}
+.admLogin form {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 22px;
+  padding: 32px;
+}
+.admLogin h1 {
+  font-size: 28px;
+}
+.admLogin input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.admLogin .btn {
+  background: #6745d6;
+  color: white;
+  justify-content: center;
+  min-height: 44px;
+}
+@media (max-width: 800px) {
+  .admRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .admLabels {
+    display: none;
+  }
+  .admRow span {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: right;
+  }
+  .admRow span:before {
+    content: attr(data-label);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .admStats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 25px;
+  }
+  .admStats button {
+    grid-template-columns: 1fr auto;
+    padding: 12px 18px;
+    gap: 0;
+  }
+  .admStats strong {
+    grid-area: 1/2/3/3;
+    font-size: 30px;
+  }
+  .admTools label,
+  .admTools input,
+  .admTools select {
+    width: 100%;
+  }
+  .admHead {
+    margin: 24px 0;
+  }
+  .admBar {
+    gap: 8px;
+  }
+}
+.admTools h2 small {
+  display: inline-block;
+  vertical-align: middle;
+  letter-spacing: 0;
+  margin-left: 6px;
+  padding: 1px 9px;
+  border-radius: 12px;
+  background: var(--hover);
+}
