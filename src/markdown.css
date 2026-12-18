@@ -1,0 +1,161 @@
+.cd-detail .commentHead {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+}
+.commentHead strong {
+  font-size: 14px;
+}
+.cd-detail .commentHead time,
+.cd-detail .commentHead a {
+  font-size: 12px;
+}
+.cd-detail .commentHead a {
+  margin-left: auto;
+}
+.cd-detail .cdMarkdown {
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  margin: 12px 0;
+}
+.cd-detail .cdMarkdown :is(p, ul, ol, blockquote, pre, details, dl, .mdScroll, .mdAlert) {
+  margin: 12px 0;
+  white-space: normal;
+}
+.cd-detail .cdMarkdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.2px;
+  margin: 20px 0 8px;
+}
+.cd-detail .cdMarkdown h1 {
+  font-size: 20px;
+}
+.cd-detail .cdMarkdown h2 {
+  font-size: 18px;
+}
+.cd-detail .cdMarkdown h3 {
+  font-size: 16px;
+}
+.cd-detail .cdMarkdown :is(ul, ol) {
+  padding-left: 22px;
+}
+.cdMarkdown li + li {
+  margin-top: 5px;
+}
+.cd-detail .cdMarkdown li p {
+  margin: 4px 0;
+}
+.cd-detail .cdMarkdown a {
+  display: inline;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cd-detail .cdMarkdown :is(code, kbd) {
+  font:
+    0.9em/1.6 ui-monospace,
+    Consolas,
+    monospace;
+  background: var(--hover);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.cd-detail .cdMarkdown pre,
+.cdMarkdown .mdScroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cd-detail .cdMarkdown pre {
+  background: var(--side);
+  padding: 13px 15px;
+  white-space: pre;
+  tab-size: 4;
+}
+.cd-detail .cdMarkdown pre code {
+  background: none;
+  padding: 0;
+}
+.cdMarkdown blockquote {
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+  padding: 1px 14px;
+}
+.cdMarkdown .mdAlert {
+  --tone: var(--blue);
+  border-left: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 6%, var(--panel));
+  border-radius: 0 8px 8px 0;
+  padding: 14px 16px;
+}
+.cdMarkdown .tip {
+  --tone: var(--green);
+}
+.cdMarkdown .important {
+  --tone: var(--accent);
+}
+.cdMarkdown .warning {
+  --tone: var(--amber);
+}
+.cdMarkdown .caution {
+  --tone: var(--red);
+}
+.cdMarkdown .mdLabel {
+  color: var(--tone);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.cd-detail .cdMarkdown .mdLabel + * {
+  margin-top: 8px;
+}
+.cd-detail .cdMarkdown hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 18px 0;
+}
+.cd-detail .cdMarkdown details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.cd-detail .cdMarkdown summary {
+  font-size: 14px;
+  color: var(--text);
+}
+.cd-detail .cdMarkdown summary p {
+  display: inline;
+}
+.cd-detail .cdMarkdown :is(th, td) {
+  padding: 8px 12px;
+  white-space: normal;
+  min-width: 90px;
+}
+.cdMarkdown th {
+  background: var(--hover);
+}
+.cd-detail .cdMarkdown input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  margin: 0 5px 0 0;
+}
+.cdMarkdown li:has(> input[type='checkbox']) {
+  list-style: none;
+}
+.cd-detail .cdMarkdown > :first-child {
+  margin-top: 0;
+}
+.cd-detail .cdMarkdown > :last-child,
+.cd-detail .cdMarkdown .mdAlert > :last-child {
+  margin-bottom: 0;
+}

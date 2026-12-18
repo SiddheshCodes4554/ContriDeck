@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import { useEffect, useState } from 'react'
 import type { Item } from './types'
 type Entry = {
@@ -67,7 +68,7 @@ export default function RemoteDetail({ item, tab }: { item: Item; tab: string })
       <small>Live public data · Page {page} · GitHub may truncate large results.</small>
       {!rows.length && <p>No entries returned.</p>}
       {rows.map((r, k) => (
-        <article key={k}>
+        <article key={page + ':' + k}>
           {r.filename ? (
             <details>
               <summary>
@@ -80,16 +81,25 @@ export default function RemoteDetail({ item, tab }: { item: Item; tab: string })
             </details>
           ) : (
             <>
-              <strong>
-                {r.user?.login || r.commit?.author?.name} {r.sha?.slice(0, 8)} {r.path} {r.line}
-              </strong>
-              <p>{r.commit?.message || r.body}</p>
-              {r.created_at && <time>{new Date(r.created_at).toLocaleString()}</time>}
-              {r.html_url?.startsWith('https://github.com/') && (
-                <a href={r.html_url} target="_blank" rel="noreferrer">
-                  View on GitHub
-                </a>
+              <header className="commentHead">
+                <strong>{r.user?.login || r.commit?.author?.name || 'GitHub user'}</strong>
+                {r.sha && <code>{r.sha.slice(0, 8)}</code>}
+                {r.created_at && (
+                  <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
+                )}
+                {r.html_url?.startsWith('https://github.com/') && (
+                  <a href={r.html_url} target="_blank" rel="noreferrer">
+                    View on GitHub ↗
+                  </a>
+                )}
+              </header>
+              {r.path && (
+                <code>
+                  {r.path}
+                  {r.line ? ':' + r.line : ''}
+                </code>
               )}
+              {r.commit ? <p>{r.commit.message}</p> : <Markdown body={r.body ?? ''} repo={item.repo} />}
             </>
           )}
         </article>

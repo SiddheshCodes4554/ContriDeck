@@ -1,3 +1,4 @@
+import Markdown from './Markdown'
 import { useState } from 'react'
 import {
   Archive,
@@ -177,7 +178,7 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
           {!editing && item.body && (
             <details open={local}>
               <summary>{local ? 'Issue plan' : 'Description'}</summary>
-              <p className="cd-body">{item.body}</p>
+              <Markdown body={item.body} repo={item.repo} />
             </details>
           )}
           {local &&
@@ -254,7 +255,7 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
           {item.events?.map((event, i) => (
             <article key={i}>
               <strong>{event.actor}</strong> · <time>{date(event.at)}</time>
-              <p>{event.text}</p>
+              <Markdown body={event.text} repo={item.repo} />
               {!demo && <Source url={event.url} label="View source" />}
             </article>
           ))}
@@ -269,7 +270,7 @@ function Content({ item, prefs, save, demo, close, initialTab }: DetailProps) {
           {reviews?.map((event, i) => (
             <article key={i}>
               <strong>{event.actor}</strong> · <time>{date(event.at)}</time>
-              <p>{event.text}</p>
+              <Markdown body={event.text} repo={item.repo} />
               {!demo && <Source url={event.url} label="View review" />}
             </article>
           ))}

@@ -415,6 +415,19 @@ try {
   const fixture = () => {
     const original = window.fetch
     window.fetch = async (input, ...rest) => {
+      if (
+        String(input).startsWith('https://api.github.com/repos/test/repo0/') &&
+        String(input).includes('/comments?')
+      ) {
+        return Response.json([
+          {
+            user: { login: 'coderabbitai[bot]' },
+            created_at: '2026-12-17T10:00:00Z',
+            html_url: 'https://github.com/test/repo0/pull/1',
+            body: '<!-- coderabbitai-generated -->\n<!-- review_stack_entry_start -->\n\n<a href="https://example.com/change"><picture><source srcset="https://example.com/demo.svg"><img src="https://example.com/button.svg" alt="Explain Change →"></picture></a>\n\n<!-- review_stack_entry_end -->\n\n> [!NOTE]\n> ## Reviews paused\n>\n> This branch is under **active development**. Automatic reviews will resume when activity slows down.\n>\n> To start a review now, post `@coderabbitai review` in a comment.\n\n### Review checklist\n\n- [x] Add a shortcut to open search\n- [ ] Update the [keyboard shortcuts guide](https://example.com/docs)\n\n```ts\nconst shortcut = "Ctrl + F"\n```\n\n<details><summary>Review details</summary>\n\n| File | Result |\n| --- | --- |\n| index.ts | Passed |\n\n</details>\n\n<script>window.injected = 1</script>\n\n[Review guidelines](javascript:alert(1))',
+          },
+        ])
+      }
       if (!String(input).startsWith('/api/public?')) return original(input, ...rest)
       const count = Number(location.pathname.split('/')[2])
       const now = new Date().toISOString()
@@ -425,7 +438,7 @@ try {
           repo: 'test/repo' + (i % 3),
           number: i + 1,
           type: 'pr',
-          title: 'Fixture ' + i,
+          title: i === 0 ? 'Add a keyboard shortcut for search' : 'Fixture ' + i,
           created: now,
           updated: now,
           state: i < 20 ? 'OPEN' : 'CLOSED',
@@ -438,6 +451,7 @@ try {
   }
   await send('Page.enable')
   await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + fixture.toString() + ')()' })
+  await js('localStorage.setItem("deck:/public/350", JSON.stringify({theme:"dark"}))')
   for (const count of [0, 5, 20, 350]) {
     await send('Page.navigate', { url: base + '/public/' + count + '/pull-requests?filter=All' })
     await until(
@@ -450,6 +464,38 @@ try {
   await pressTour('Skip tour')
   await js('document.querySelector("[data-item]").click()')
   await until(`!!document.querySelector('dialog a[href="https://github.com/test/repo0/pull/1"]')`)
+  await clickButton('Conversation')
+  await until('!!document.querySelector("dialog .mdAlert.note h2")')
+  assert.deepEqual(
+    await js(`Array.from(document.querySelectorAll('dialog article .cdMarkdown a'),a=>a.href)`),
+    ['https://example.com/change', 'https://example.com/docs'],
+  )
+  assert.equal(
+    await js(
+      `document.querySelector('dialog article .cdMarkdown').innerText.includes('review_stack_entry')||!!document.querySelector('dialog article :is(script,img,source,iframe)')||!!window.injected`,
+    ),
+    false,
+  )
+  await until(
+    '!!document.querySelector("dialog article .cdMarkdown details table") && !!document.querySelector("dialog article pre code") && !!document.querySelector("dialog article input:checked")',
+  )
+  await until('!!document.querySelector(".workspace:not(.light) .mdAlert.note")')
+  await wait(300)
+  await snap('conversation')
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 850,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+  await clickButton('Inline feedback')
+  await until('!!document.querySelector("dialog article .mdAlert.note")')
+  assert.ok(
+    await js('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth'),
+  )
+  await wait(250)
+  await snap('inline-mobile')
+  console.log('GitHub Markdown, bot alerts, filtered HTML and mobile layout passed.')
   console.log('Keyboard triage, reminders, private notes and public import sizes passed.')
   assert.deepEqual(errors, [])
   console.log('Desktop and mobile routes, overflow checks, drawer and persisted archive passed.')
