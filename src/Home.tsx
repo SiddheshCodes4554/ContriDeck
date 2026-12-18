@@ -27,6 +27,10 @@ const info: Record<string, [string, string][]> = {
       'contriDeck requests public data only. It reads contributions and never posts, merges or claims work. GitHub credentials are encrypted on the server.',
     ],
     [
+      'Account activity',
+      'The operator can see your GitHub username and ID, connection status, registration time, latest sign-in and last activity. A visible signed-in workspace updates activity every 45 seconds. Deleting your account removes these records.',
+    ],
+    [
       'Your workspace',
       'Signed-in preferences, notes and contribution snapshots live on this server. Demo and public-profile preferences stay in this browser. Public lookup sends the username to GitHub. No AI service receives your work.',
     ],

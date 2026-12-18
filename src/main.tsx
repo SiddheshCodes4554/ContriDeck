@@ -104,6 +104,20 @@ function App() {
   const [temp, setTemp] = useState<Item>(),
     [, tick] = useState(0),
     [search, setSearch] = useState('')
+  useEffect(() => {
+    const id = s.user?.id
+    if (!id || mode !== 'app') return
+    const ping = () => {
+      if (document.visibilityState === 'visible') void api('presence', {}, id).catch(() => {})
+    }
+    ping()
+    const timer = setInterval(ping, 45000)
+    document.addEventListener('visibilitychange', ping)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', ping)
+    }
+  }, [s.user?.id])
   const login = guest ? arg || '' : demo ? 'alex' : s.user?.login || ''
   const update = (initial = false, skipSync = false) => {
     if (syncLock.current || cloudBusy.current) return
@@ -861,4 +875,6 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const appRoot = createRoot(document.getElementById('root')!)
+if (mode === 'admin') void import('./Admin').then(({ default: Admin }) => appRoot.render(<Admin />))
+else appRoot.render(<App />)
