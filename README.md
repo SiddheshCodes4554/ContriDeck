@@ -153,3 +153,9 @@ For UI changes, include desktop and mobile screenshots using the demo workspace.
   <a href="docs/competitive-analysis.md">Comparisons</a> ·
   <a href="docs/implementation-roadmap.md">Roadmap</a>
 </p>
+
+## License
+
+contriDeck is licensed under the [MIT License](LICENSE).
+You are free to use, modify, and distribute the project under its terms.
+Third-party components retain their respective licenses; see [THIRD-PARTY.txt](THIRD-PARTY.txt).
