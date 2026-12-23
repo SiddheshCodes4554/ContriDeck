@@ -267,12 +267,27 @@ async function expand(ctx, id, connection, kind) {
 }
 
 async function graphqlDetails(ctx, items) {
-  for (let offset = 0; offset < items.length; offset += 10) {
-    const group = items.slice(offset, offset + 10)
-    const response = await ctx.request('/graphql', {
-      query: detailQuery,
-      variables: { ids: group.map((i) => i.id) },
-    })
+  for (let offset = 0; offset < items.length; offset += 5) {
+    const group = items.slice(offset, offset + 5)
+    let response
+    try {
+      response = await ctx.request('/graphql', {
+        query: detailQuery,
+        variables: { ids: group.map((i) => i.id) },
+      })
+    } catch (error) {
+      if (error.retryAt || group.length === 1) throw error
+      // Isolate a failing node so one large PR does not drop details for the rest of the batch.
+      for (const single of group) {
+        try {
+          await graphqlDetails(ctx, [single])
+        } catch (singleErr) {
+          if (singleErr.retryAt) throw singleErr
+          ctx.warn.add('GitHub could not return all review or check details.')
+        }
+      }
+      continue
+    }
     if (response.errors?.length || !response.data?.nodes)
       ctx.warn.add('GitHub could not return all review or check details.')
     for (const [idx, node] of (response.data?.nodes ?? []).entries()) {
@@ -452,10 +467,24 @@ export async function syncGithub({ login, token, transport, since, items = [] })
     }
   }
   const current = Array.from(ctx.fresh.values())
+  const needDetails = []
+  for (const item of current) {
+    const cached = previous.get(item.id)
+    if (
+      cached &&
+      cached.updated === item.updated &&
+      ['MERGED', 'CLOSED'].includes(item.state) &&
+      Array.isArray(cached.events)
+    ) {
+      ctx.fresh.set(item.id, cached)
+    } else {
+      needDetails.push(item)
+    }
+  }
   if (token || transport) {
     // Keep public search results when a detail batch is unavailable.
     try {
-      await graphqlDetails(ctx, current)
+      if (needDetails.length) await graphqlDetails(ctx, needDetails)
     } catch (error) {
       if (error.retryAt) throw error
       ctx.warn.add(
@@ -465,7 +494,7 @@ export async function syncGithub({ login, token, transport, since, items = [] })
   } else
     await publicDetails(
       ctx,
-      current.filter((i) => i.type === 'pr' && ['OPEN', 'DRAFT'].includes(i.state)),
+      needDetails.filter((i) => i.type === 'pr' && ['OPEN', 'DRAFT'].includes(i.state)),
     )
   for (const id of ctx.removed) previous.delete(id)
   for (const [id, item] of ctx.fresh) previous.set(id, item)

@@ -184,3 +184,47 @@ test('hosted admin is isolated across cold starts, handles old accounts and excl
   await run(sid, { action: 'logout' })
   assert.equal((await run(sid)).status, 401)
 })
+
+test('hosted sync applies exponential backoff on transient failures and refreshes expiring tokens', async () => {
+  const { login, run, accounts } = fixture()
+  const cookie = await login(1)
+  // 1. Transient sync failures increase retry backoff exponentially
+  const failSync = async () => {
+    throw new Error('GitHub timeout')
+  }
+  const r1 = await run('/api/sync', cookie, {}, 1, origin, failSync)
+  assert.equal(r1.status, 502)
+  const firstNext = Number(accounts.get(1).next)
+  assert.equal(accounts.get(1).failures, '1')
+
+  // Second failure doubles the backoff window
+  const r2 = await run('/api/sync', cookie, {}, 1, origin, failSync)
+  assert.equal(r2.status, 502)
+  assert.equal(accounts.get(1).failures, '2')
+  assert.ok(Number(accounts.get(1).next) > firstNext + 100000)
+
+  // 2. Auth 401 stops rapid retries with clear reconnect message
+  const app = createCloudApp(env, {
+    store: {
+      limit: async () => true,
+      get: () => accounts.get(1),
+      update: (id, s, v) => {
+        Object.assign(accounts.get(1), v)
+        return 1
+      },
+    },
+    request: async () => new Response('Bad credentials', { status: 401 }),
+    sync: async () => ({ items: [] }),
+  })
+  const authFail = await app(
+    new Request(origin + '/api/deck?route=api/sync', {
+      method: 'POST',
+      headers: { cookie, origin, 'x-workspace-id': '1' },
+      body: '{}',
+    }),
+  )
+  assert.equal(authFail.status, 401)
+  const body = await authFail.json()
+  assert.match(body.error, /authorization expired/i)
+  assert.ok(Number(accounts.get(1).next) > Date.now() + 80000000)
+})

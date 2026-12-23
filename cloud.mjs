@@ -111,6 +111,7 @@ export function createCloudApp(
             until: String(Date.now() + lifetime * 1000),
             next: '0',
             busy: '0',
+            failures: '0',
             warning: '',
           })
           return redirect('/app', [clear, cookie(sessionName, id + '.' + sid, lifetime)])
@@ -190,11 +191,26 @@ export function createCloudApp(
         if (!(await store.update(id, digest, { busy: String(Date.now() + 70000) })))
           return fail(401, 'Sign in again.')
         try {
-          const grant = open(id, Buffer.from(row.credential, 'base64'), oauth.key)
-          const user = await oauth.identity(grant.access)
+          let grant = open(id, Buffer.from(row.credential, 'base64'), oauth.key)
+          if (grant.refresh && grant.expires && Date.now() >= grant.expires - 60000) {
+            grant = await oauth.refresh(grant.refresh)
+            if (!(await store.update(id, digest, { credential: seal(id, grant, oauth.key).toString('base64') })))
+              return fail(401, 'Sign in again.')
+          }
+          let user
+          try {
+            user = await oauth.identity(grant.access)
+          } catch (err) {
+            if (err.status === 401 && grant.refresh) {
+              grant = await oauth.refresh(grant.refresh)
+              if (!(await store.update(id, digest, { credential: seal(id, grant, oauth.key).toString('base64') })))
+                return fail(401, 'Sign in again.')
+              user = await oauth.identity(grant.access)
+            } else throw err
+          }
           if (user.id !== id) throw Error('Identity mismatch')
           const since =
-            user.login === row.login && Date.now() - Date.parse(snapshot.checkpoint) < 86400000
+            user.login === row.login && Date.now() - Date.parse(snapshot.checkpoint) < 7 * 86400000
               ? snapshot.checkpoint
               : undefined
           const result = await sync({ login: user.login, token: grant.access, since, items: snapshot.items })
@@ -205,19 +221,29 @@ export function createCloudApp(
               snapshot: JSON.stringify(fresh),
               next: String(Date.now() + 900000),
               busy: '0',
+              failures: '0',
               warning: '',
             }))
           )
             return fail(401, 'Sign in again.')
           return json({ syncing: false })
         } catch (e) {
-          const retry = Math.max(e.retryAt || 0, Date.now() + 120000)
-          const warning =
-            'Sync failed. Cached data retained. Retry after ' +
-            new Date(retry).toISOString() +
-            ' or reconnect GitHub.'
-          await store.update(id, digest, { busy: '0', next: String(retry), warning })
-          return fail(e.retryAt ? 429 : 502, warning)
+          const authFailed = e.status === 401
+          const failures = Number(row.failures || 0)
+          const backoff = authFailed ? 86400000 : 120000 * 2 ** Math.min(failures, 5)
+          const retry = Math.max(e.retryAt || 0, Date.now() + backoff)
+          const warning = authFailed
+            ? 'GitHub authorization expired. Cached data retained. Reconnect GitHub to resume syncing.'
+            : 'Sync failed. Cached data retained. Retry after ' +
+              new Date(retry).toISOString() +
+              ' or reconnect GitHub.'
+          await store.update(id, digest, {
+            busy: '0',
+            next: String(retry),
+            failures: String(failures + 1),
+            warning,
+          })
+          return fail(authFailed ? 401 : e.retryAt ? 429 : 502, warning)
         }
       }
       return fail(404, 'Unknown endpoint')

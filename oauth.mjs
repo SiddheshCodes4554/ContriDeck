@@ -26,7 +26,9 @@ function oauthClient(env, request) {
       redirect: 'error',
       headers: { Accept: 'application/json', 'User-Agent': 'contriDeck', ...options.headers },
     })
-    if (!response.ok) throw new Error('GitHub authorization unavailable')
+    if (!response.ok) {
+      throw Object.assign(new Error('GitHub authorization unavailable'), { status: response.status })
+    }
     return response.json()
   }
   async function grant(params) {
@@ -46,6 +48,9 @@ function oauthClient(env, request) {
       expires: data.expires_in ? Date.now() + data.expires_in * 1000 : null,
     }
   }
+  function refresh(refresh_token) {
+    return grant({ grant_type: 'refresh_token', refresh_token })
+  }
   async function identity(access) {
     const { id, login } = await github('https://api.github.com/user', {
       headers: { Authorization: 'Bearer ' + access },
@@ -53,7 +58,7 @@ function oauthClient(env, request) {
     if (!Number.isSafeInteger(id) || !login) throw new Error('Invalid identity')
     return { id, login }
   }
-  return { client_id, enabled, key, grant, identity }
+  return { client_id, enabled, key, grant, refresh, identity }
 }
 
 export { random, hash, seal, open, oauthClient }

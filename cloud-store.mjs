@@ -86,6 +86,7 @@ export function redisStore(env, request = fetch) {
         'next',
         'warning',
         'busy',
+        'failures',
       ]
       const values = await command('HMGET', user(id), ...fields)
       if (!values || values[0] !== digest || Number(values[1]) <= Date.now()) return null
