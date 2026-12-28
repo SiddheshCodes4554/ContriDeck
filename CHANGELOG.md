@@ -5,6 +5,7 @@ Notable changes to contriDeck are recorded here. Upcoming fixes and improvements
 ## [Unreleased]
 
 - The demo and public workspaces open when the preferences saved in the browser are damaged; only the damaged ones go back to their defaults.
+- Missing and malformed dates, and dates more than one hour in the future, show as `unknown` instead of `now`. A date up to one hour ahead still shows as `now`, because the clocks of GitHub and the user's computer can differ.
 
 ## [0.1.0] - 2026-12-28
 
