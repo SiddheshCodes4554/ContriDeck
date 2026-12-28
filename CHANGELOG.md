@@ -4,6 +4,8 @@ Notable changes to contriDeck are recorded here. Upcoming fixes and improvements
 
 ## [Unreleased]
 
+- Missing, malformed and future dates show as `unknown` instead of `now`.
+
 ## [0.1.0] - 2026-12-28
 
 Initial public baseline of contriDeck, an MIT-licensed contribution workspace.

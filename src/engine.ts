@@ -3,8 +3,10 @@ export const version = '1.0'
 export const days = 86400000
 export const active = (i: Item) => ['OPEN', 'DRAFT'].includes(i.state)
 export const age = (t: string) => (Date.now() - Date.parse(t)) / days
+/** Time since `t`, or 'unknown' if `t` is not a date or is ahead by more than an hour of clock difference. */
 export const ago = (t: string) => {
   const d = age(t)
+  if (!(d >= -1 / 24)) return 'unknown'
   return d >= 1
     ? Math.floor(d) + 'd'
     : d >= 1 / 24

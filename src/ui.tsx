@@ -174,7 +174,7 @@ export function Line({ p, i, action = false }: { p: Props; i: Item; action?: boo
                 ? 'Approved'
                 : title(i.state)}
       </span>
-      <small title={new Date(i.updated).toLocaleString()}>{ago(i.updated)}</small>
+      <small title={Number.isNaN(Date.parse(i.updated)) ? undefined : new Date(i.updated).toLocaleString()}>{ago(i.updated)}</small>
       {action && m?.read !== i.updated && <i className="unread" aria-label="Unread" />}
     </button>
   )

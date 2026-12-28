@@ -449,7 +449,7 @@ export default function Analytics(p: Props) {
                       >
                         <span>
                           <strong>{name}</strong>
-                          <small>Updated {ago(work[0].updated)} ago</small>
+                          <small>Updated {ago(work[0].updated)}</small>
                         </span>
                         <span>
                           <span className="anTrack">
