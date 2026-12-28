@@ -103,7 +103,7 @@ export default function Organizations(p: Props) {
       </form>
       <div className="org-grid">
         {visible.map((org) => <article key={org.key} className="panel org-card">
-          <div className="org-owner-head"><span className="org-avatar"><Building2 /></span><div className="grow"><button className="org-title" onClick={() => openOwner(org.key)}>{org.name}</button><small>{org.repositories.length} {org.repositories.length === 1 ? 'repository' : 'repositories'} · {org.latest ? `Updated ${ago(org.latest)}${ago(org.latest) === 'now' ? '' : ' ago'}` : 'No imported activity'}</small></div>{watchButton(org)}</div>
+          <div className="org-owner-head"><span className="org-avatar"><Building2 /></span><div className="grow"><button className="org-title" onClick={() => openOwner(org.key)}>{org.name}</button><small>{org.repositories.length} {org.repositories.length === 1 ? 'repository' : 'repositories'} · {org.latest ? `Updated ${ago(org.latest)}${['now', 'unknown'].includes(ago(org.latest)) ? '' : ' ago'}` : 'No imported activity'}</small></div>{watchButton(org)}</div>
           <div className="org-metrics org-card-metrics"><Metric label="Open PRs" value={org.openPrs} /><Metric label="Merged" value={org.merged} /><Metric label="Your merge rate" value={rateLabel(org)} detail={`${org.terminal} completed`} /></div>
           {org.terminal > 0 && <div className="org-rate" role="img" aria-label={`${org.merged} of ${org.terminal} completed PRs merged`}><span style={{ width: `${org.rate}%` }} /></div>}
           <div className="org-card-footer"><span><GitPullRequest /> {org.actionable.length} need action</span><span><GitMerge /> {org.waiting} awaiting review</span></div>
