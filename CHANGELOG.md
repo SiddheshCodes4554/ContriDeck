@@ -4,6 +4,8 @@ Notable changes to contriDeck are recorded here. Upcoming fixes and improvements
 
 ## [Unreleased]
 
+- The demo and public workspaces open when the preferences saved in the browser are damaged; only the damaged ones go back to their defaults.
+
 ## [0.1.0] - 2026-12-28
 
 Initial public baseline of contriDeck, an MIT-licensed contribution workspace.
