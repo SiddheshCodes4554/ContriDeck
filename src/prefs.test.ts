@@ -39,8 +39,61 @@ describe('saved preferences', () => {
       meta: { a: null },
       ideas: [{}],
       views: [null],
-      journey: { programs: [{}] },
+      journey: 'GSoC',
     }
     expect(readPrefs(JSON.stringify(stored))).toEqual({ theme: 'dark' })
+  })
+  it('leaves out only the note that is not text', () => {
+    const stored = {
+      meta: {
+        'repo:octo/app': { note: {}, pin: true },
+        'repo:octo/docs': { note: 'Ask about the tests', due: 7, followLog: ['2026-12-18'] },
+      },
+    }
+    expect(readPrefs(JSON.stringify(stored))).toEqual({
+      meta: {
+        'repo:octo/app': { pin: true },
+        'repo:octo/docs': { note: 'Ask about the tests', followLog: ['2026-12-18'] },
+      },
+    })
+  })
+  it('leaves out only the organizations and dates of a program that are not complete', () => {
+    const org = { name: 'octo', repos: '', stage: 'Exploring', status: 'Candidate', fit: 'TypeScript' }
+    const stored = {
+      journey: {
+        programs: [
+          {
+            name: 'GSoC',
+            orgs: [{}, org, { ...org, repos: undefined }, { ...org, ideas: {} }],
+            dates: [[], ['2027-01-01'], ['2027-01-01', 'Start']],
+          },
+        ],
+        active: 0,
+        bio: 'Hello',
+        featured: 'octo/app',
+      },
+    }
+    expect(readPrefs(JSON.stringify(stored))).toEqual({
+      journey: {
+        programs: [{ name: 'GSoC', orgs: [org], dates: [['2027-01-01', 'Start']] }],
+        active: 0,
+        bio: 'Hello',
+      },
+    })
+  })
+  it('does not keep the number of a program that may be another one now', () => {
+    const [a, b] = ['A', 'B'].map((name) => ({ name, orgs: [], dates: [] }))
+    const read = (journey: unknown) => readPrefs(JSON.stringify({ journey })).journey
+    expect(read({ programs: [a, b], active: 1 })).toEqual({ programs: [a, b], active: 1 })
+    expect(read({ programs: [null, a, b], active: 1 })).toEqual({ programs: [a, b] })
+    expect(read({ programs: [a, b], active: 2 })).toEqual({ programs: [a, b] })
+    expect(read({ programs: [], active: 0 })).toEqual({})
+    expect(read({ active: 1 })).toEqual({})
+    expect(read({ programs: null, active: 0 })).toEqual({})
+  })
+  it('keeps the valid entries of a list', () => {
+    const [idea] = seed(Date.parse('2026-12-18T12:00:00Z'))
+    const stored = { follow: ['octo/app', 7], ideas: [idea, { ...idea, labels: {} }] }
+    expect(readPrefs(JSON.stringify(stored))).toEqual({ follow: ['octo/app'], ideas: [idea] })
   })
 })

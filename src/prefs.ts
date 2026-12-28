@@ -1,37 +1,116 @@
 import type { Prefs } from './types'
 
-const isText = (v: unknown) => typeof v === 'string',
-  isFlag = (v: unknown) => typeof v === 'boolean',
-  isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v),
-  listOf = (check: (v: unknown) => boolean) => (v: unknown) => Array.isArray(v) && v.every(check),
-  recordOf = (check: (v: unknown) => boolean) => (v: unknown) => isObject(v) && Object.values(v).every(check),
-  shape =
-    (...fields: string[]) =>
-    (v: unknown) =>
-      isObject(v) && fields.every((field) => isText(v[field])),
-  isProgram = (v: unknown) =>
-    isObject(v) && isText(v.name) && listOf(isObject)(v.orgs) && listOf(listOf(isText))(v.dates),
-  isItem = shape('id', 'repo', 'url', 'title', 'type', 'created', 'updated', 'state')
+type Check = (v: unknown) => boolean
+/** Answers the part of a value that can be used, or undefined when nothing of it can. */
+type Reader = (v: unknown) => unknown
 
-const valid: Record<keyof Prefs, (v: unknown) => boolean> = {
-  intervals: recordOf((v) => typeof v === 'number'),
-  theme: isText,
-  meta: recordOf(isObject),
-  follow: listOf(isText),
-  organizationWatchlist: listOf(isText),
-  views: listOf(shape('name', 'url')),
-  saved: listOf(isItem),
-  goals: listOf(shape('title', 'date')),
-  journey: (v) => isObject(v) && (v.programs === undefined || listOf(isProgram)(v.programs)),
-  layout: isText,
-  shortcuts: isFlag,
-  goal: isText,
-  collapsed: isFlag,
-  ideas: listOf(isItem),
-  columns: listOf(isText),
+const isText: Check = (v) => typeof v === 'string',
+  isNumber: Check = (v) => typeof v === 'number',
+  isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v),
+  listOf =
+    (check: Check): Check =>
+    (v) =>
+      Array.isArray(v) && v.every(check),
+  recordOf =
+    (check: Check): Check =>
+    (v) =>
+      isObject(v) && Object.values(v).every(check),
+  /** An object with all the `required` fields, whose `optional` ones are right when they are there. */
+  shape =
+    (required: Record<string, Check>, optional: Record<string, Check> = {}): Check =>
+    (v) =>
+      isObject(v) &&
+      Object.entries(required).every(([field, check]) => check(v[field])) &&
+      Object.entries(optional).every(([field, check]) => v[field] === undefined || v[field] === null || check(v[field])),
+  texts = (...fields: string[]) => Object.fromEntries(fields.map((field) => [field, isText]))
+
+const isOrg = shape(
+    texts('name', 'repos', 'stage', 'status'),
+    texts('evidence', 'fit', 'ideas', 'community', 'interactions', 'proposal'),
+  ),
+  isDate: Check = (v) => listOf(isText)(v) && (v as string[]).length > 1,
+  isItem = shape(texts('id', 'repo', 'url', 'title', 'type', 'created', 'updated', 'state'), {
+    ...texts('review', 'ci', 'merge', 'body', 'mergedAt', 'sha', 'language', 'author'),
+    labels: listOf(isText),
+    events: listOf(isObject),
+    conversations: listOf(isObject),
+    checks: listOf(isObject),
+  }),
+  metaFields: Record<string, Check> = {
+    ...texts('note', 'priority', 'read', 'archive', 'snooze', 'due', 'stage', 'dismissedAt'),
+    addressed: recordOf(isText),
+    followLog: listOf(isText),
+    beforeLog: shape({}, texts('due', 'dismissedAt')),
+  }
+
+const only =
+    (check: Check): Reader =>
+    (v) =>
+      check(v) ? v : undefined,
+  /** Keeps the entries that `read` can use. */
+  list =
+    (read: Reader): Reader =>
+    (v) => {
+      if (!Array.isArray(v)) return
+      const kept = v.map(read).filter((entry) => entry !== undefined)
+      return kept.length || !v.length ? kept : undefined
+    },
+  record =
+    (read: Reader): Reader =>
+    (v) => {
+      if (!isObject(v)) return
+      const all = Object.entries(v),
+        kept = all.map(([name, entry]) => [name, read(entry)]).filter(([, entry]) => entry !== undefined)
+      return kept.length || !all.length ? Object.fromEntries(kept) : undefined
+    },
+  /** Leaves out the fields that fail their check. */
+  fields =
+    (checks: Record<string, Check>): Reader =>
+    (v) =>
+      isObject(v)
+        ? Object.fromEntries(
+            Object.entries(v).filter(([name, value]) => !Object.hasOwn(checks, name) || checks[name](value)),
+          )
+        : undefined
+
+const program: Reader = (v) =>
+    isObject(v) && isText(v.name) && Array.isArray(v.orgs) && Array.isArray(v.dates)
+      ? { ...v, orgs: v.orgs.filter(isOrg), dates: v.dates.filter(isDate) }
+      : undefined,
+  journey: Reader = (v) => {
+    if (!isObject(v)) return
+    const { programs: stored, active, ...rest } = v,
+      programs = list(program)(stored) as unknown[] | undefined,
+      // Without programs the page has one of its own.
+      count = programs?.length ?? 1,
+      isSame = stored === undefined || (Array.isArray(stored) && stored.length === programs?.length)
+    return {
+      ...(fields({ bio: isText, featured: recordOf(isText) })(rest) as object),
+      ...(programs?.length ? { programs } : {}),
+      // An index, which is wrong once a program is left out.
+      ...(isSame && Number.isInteger(active) && (active as number) >= 0 && (active as number) < count ? { active } : {}),
+    }
+  }
+
+const readers: Record<keyof Prefs, Reader> = {
+  intervals: record(only(isNumber)),
+  theme: only(isText),
+  meta: record(fields(metaFields)),
+  follow: list(only(isText)),
+  organizationWatchlist: list(only(isText)),
+  views: list(only(shape(texts('name', 'url')))),
+  saved: list(only(isItem)),
+  goals: list(only(shape(texts('title', 'date')))),
+  journey,
+  layout: only(isText),
+  shortcuts: only((v) => typeof v === 'boolean'),
+  goal: only(isText),
+  collapsed: only((v) => typeof v === 'boolean'),
+  ideas: list(only(isItem)),
+  columns: list(only(isText)),
 }
 
-/** Reads preferences saved in the browser. Anything that is not valid is left out, so its default applies. */
+/** Reads preferences saved in the browser. What is not valid is left out, and everything else is kept. */
 export function readPrefs(text: string | null): Prefs {
   let stored: unknown
   try {
@@ -41,6 +120,8 @@ export function readPrefs(text: string | null): Prefs {
   }
   if (!isObject(stored)) return {}
   return Object.fromEntries(
-    Object.entries(stored).filter(([name, value]) => !Object.hasOwn(valid, name) || valid[name as keyof Prefs](value)),
+    Object.entries(stored)
+      .map(([name, value]) => [name, Object.hasOwn(readers, name) ? readers[name as keyof Prefs](value) : value])
+      .filter(([, value]) => value !== undefined),
   )
 }
