@@ -13,6 +13,7 @@ import {
 import { active, ago, days } from './engine'
 import { bot, feedback, followUp, health, stateOf } from './prSignals'
 import Markdown from './Markdown'
+import { copyDraft } from './copyDraft'
 import type { Conversation, Item, Meta, Props } from './types'
 import './health.css'
 
@@ -171,18 +172,7 @@ export function FollowActions({ p, i }: Row) {
                   className="btn"
                   onClick={async (e) => {
                     const field = e.currentTarget.closest('details')!.querySelector('textarea')!
-                    try {
-                      await navigator.clipboard.writeText(field.value)
-                      setCopy('Copied')
-                    } catch {
-                      field.focus()
-                      field.select()
-                      setCopy(
-                        /Mac|iPhone|iPad/.test(navigator.platform)
-                          ? 'Draft selected. Press Command+C to copy'
-                          : 'Draft selected. Press Ctrl+C to copy',
-                      )
-                    }
+                    setCopy(await copyDraft(field, navigator.clipboard, navigator.platform))
                   }}
                 >
                   <Copy />
