@@ -13,6 +13,7 @@ import {
 import { active, ago, days } from './engine'
 import { bot, feedback, followUp, health, stateOf } from './prSignals'
 import Markdown from './Markdown'
+import { copyDraft } from './copyDraft'
 import type { Conversation, Item, Meta, Props } from './types'
 import './health.css'
 
@@ -171,18 +172,15 @@ export function FollowActions({ p, i }: Row) {
                   className="btn"
                   onClick={async (e) => {
                     const field = e.currentTarget.closest('details')!.querySelector('textarea')!
-                    try {
-                      await navigator.clipboard.writeText(field.value)
-                      setCopy('Copied')
-                    } catch {
-                      field.select()
-                      setCopy('Press Ctrl+C to copy')
-                    }
+                    setCopy(await copyDraft(field, navigator.clipboard, navigator.platform))
                   }}
                 >
                   <Copy />
-                  {copy || 'Copy draft'}
+                  Copy draft
                 </button>
+                <span role="status" aria-live="polite">
+                  {copy}
+                </span>
                 <button
                   className="btn"
                   disabled={!!m.followLog?.[0] && Date.now() - Date.parse(m.followLog[0]) < days}
