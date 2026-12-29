@@ -175,14 +175,22 @@ export function FollowActions({ p, i }: Row) {
                       await navigator.clipboard.writeText(field.value)
                       setCopy('Copied')
                     } catch {
+                      field.focus()
                       field.select()
-                      setCopy('Press Ctrl+C to copy')
+                      setCopy(
+                        /Mac|iPhone|iPad/.test(navigator.platform)
+                          ? 'Draft selected. Press Command+C to copy'
+                          : 'Draft selected. Press Ctrl+C to copy',
+                      )
                     }
                   }}
                 >
                   <Copy />
-                  {copy || 'Copy draft'}
+                  Copy draft
                 </button>
+                <span role="status" aria-live="polite">
+                  {copy}
+                </span>
                 <button
                   className="btn"
                   disabled={!!m.followLog?.[0] && Date.now() - Date.parse(m.followLog[0]) < days}
