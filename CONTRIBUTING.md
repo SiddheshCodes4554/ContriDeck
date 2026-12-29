@@ -34,6 +34,8 @@ npm run test:e2e
 
 End-to-end tests require Chrome/Chromium. Set `CHROME_PATH` when it is outside the script's default Windows location. Report any checks you could not run and why.
 
+For manual checks, follow the [mobile and keyboard QA checklist](docs/mobile-keyboard-qa.md) using demo data.
+
 ## Pull request checklist
 
 - Link the issue and explain what changed and why.

@@ -460,6 +460,14 @@ try {
   await until(
     'document.querySelectorAll("[data-item]")[1]===document.activeElement && document.querySelector(".inspection h2").innerText===document.activeElement.querySelector("strong").innerText',
   )
+  const focusedItem = await js('document.activeElement.dataset.item')
+  for (const [key, windowsVirtualKeyCode] of [['Enter', 13], ['Escape', 27]]) {
+    if (key === 'Escape') await until('!!document.querySelector("dialog[open]")')
+    for (const type of ['keyDown', 'keyUp'])
+      await send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode })
+  }
+  await until('!document.querySelector("dialog[open]")')
+  assert.equal(await js('document.activeElement.dataset.item'), focusedItem, 'Restore the opening inbox row')
   await js('document.querySelector(".inspection .cd-personal summary").click()')
   await js(`{
     const field=document.querySelector('.inspection input[type=datetime-local]')

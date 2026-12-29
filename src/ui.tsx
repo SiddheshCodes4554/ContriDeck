@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import {
   LayoutGrid,
   Inbox,
@@ -69,9 +69,10 @@ export function Modal({
   wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current!
     d.showModal()
+    // Close before React detaches the dialog so the browser can restore focus.
     return () => d.close()
   }, [])
   return (
