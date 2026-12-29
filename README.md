@@ -119,6 +119,13 @@ Both hosted options require `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and a separat
 
 **Imports are snapshots.** A refresh collects public PRs and issues you authored, plus open issues assigned to you. Results appear when the import finishes. Check the warning banner before relying on totals for a large account. Missing checks remain unknown.
 
+**Example: why three merges can mean 75%.** Suppose GitHub lists 10 PRs you opened in the selected period, but the latest sync imported only 8.
+
+- **Merge rate:** Of the 8 imported PRs, 3 merged, 1 closed without merging and 4 are still open. Only the 4 completed PRs count, so the rate is **3 ÷ 4 = 75%**. The 2 missing PRs could change the rate after a later sync.
+- **Checks:** Of the 4 open PRs, 2 have passing checks, 1 has failing checks and 1 has no check data. Only 3 have a known status. The fourth is unknown, so you can’t assume it passed.
+
+Check the sync warning banner for import limits. In **Analytics**, expand **Coverage & metric definitions** to see which PRs count for your filters. To verify a synced PR, open its details, select **Open in GitHub** and review the PR’s **Checks** and **Conversation** tabs. Partial snapshots can’t establish exact review turnaround times.
+
 **Reminders start at seven days.** Select a repository in **Follow-ups** to adjust its interval. Drafts, known blockers, pending checks and approved PRs pause automatic suggestions. A private reminder takes priority. The **History** filter shows up to 20 logged dates per item.
 
 <details>
