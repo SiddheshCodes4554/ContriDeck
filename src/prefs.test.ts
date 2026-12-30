@@ -96,4 +96,19 @@ describe('saved preferences', () => {
     const stored = { follow: ['octo/app', 7], ideas: [idea, { ...idea, labels: {} }] }
     expect(readPrefs(JSON.stringify(stored))).toEqual({ follow: ['octo/app'], ideas: [idea] })
   })
+  it('leaves out a saved item with a damaged event or conversation, and keeps the others', () => {
+    const [item] = seed(Date.parse('2026-12-18T12:00:00Z'))
+    const message = { actor: 'sam', at: item.updated, text: 'Looks good', url: '' }
+    const thread = { ...message, id: 'c1', line: null, reply: { actor: 'sam', text: 'Done', url: '' } }
+    const valid = { ...item, events: [message], conversations: [thread] }
+    const damaged = [
+      { ...valid, events: [{}] },
+      { ...valid, events: [{ ...message, text: 7 }] },
+      { ...valid, conversations: [message] },
+      { ...valid, conversations: [{ ...thread, reply: { actor: 'sam' } }] },
+      { ...valid, number: undefined },
+      { ...valid, number: '7' },
+    ]
+    expect(readPrefs(JSON.stringify({ saved: [...damaged, valid] }))).toEqual({ saved: [valid] })
+  })
 })

@@ -6,6 +6,7 @@ type Reader = (v: unknown) => unknown
 
 const isText: Check = (v) => typeof v === 'string',
   isNumber: Check = (v) => typeof v === 'number',
+  isBoolean: Check = (v) => typeof v === 'boolean',
   isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v),
   listOf =
     (check: Check): Check =>
@@ -29,11 +30,25 @@ const isOrg = shape(
     texts('evidence', 'fit', 'ideas', 'community', 'interactions', 'proposal'),
   ),
   isDate: Check = (v) => listOf(isText)(v) && (v as string[]).length > 1,
-  isItem = shape(texts('id', 'repo', 'url', 'title', 'type', 'created', 'updated', 'state'), {
+  /** What a conversation and an event share. Only a conversation must have an id. */
+  message = texts('actor', 'at', 'text', 'url'),
+  messageExtras: Record<string, Check> = {
+    ...texts('revision', 'decision', 'commit', 'path'),
+    bot: isBoolean,
+    resolved: isBoolean,
+    outdated: isBoolean,
+    line: isNumber,
+    count: isNumber,
+    reply: shape(texts('actor', 'text', 'url')),
+  },
+  isEvent = shape(message, { id: isText, ...messageExtras }),
+  isConversation = shape({ id: isText, ...message }, messageExtras),
+  itemFields = { ...texts('id', 'repo', 'url', 'title', 'type', 'created', 'updated', 'state'), number: isNumber },
+  isItem = shape(itemFields, {
     ...texts('review', 'ci', 'merge', 'body', 'mergedAt', 'sha', 'language', 'author'),
     labels: listOf(isText),
-    events: listOf(isObject),
-    conversations: listOf(isObject),
+    events: listOf(isEvent),
+    conversations: listOf(isConversation),
     checks: listOf(isObject),
   }),
   metaFields: Record<string, Check> = {
