@@ -7,6 +7,8 @@ type Reader = (v: unknown) => unknown
 const isText: Check = (v) => typeof v === 'string',
   isNumber: Check = (v) => typeof v === 'number',
   isBoolean: Check = (v) => typeof v === 'boolean',
+  /** Text that `new Date` can read. */
+  isTime: Check = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v)),
   isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v),
   listOf =
     (check: Check): Check =>
@@ -46,16 +48,18 @@ const isOrg = shape(
   itemFields = { ...texts('id', 'repo', 'url', 'title', 'type', 'created', 'updated', 'state'), number: isNumber },
   isItem = shape(itemFields, {
     ...texts('review', 'ci', 'merge', 'body', 'mergedAt', 'sha', 'language', 'author'),
+    threads: isNumber,
     labels: listOf(isText),
     events: listOf(isEvent),
     conversations: listOf(isConversation),
-    checks: listOf(isObject),
+    checks: listOf(shape(texts('name', 'state'))),
   }),
   metaFields: Record<string, Check> = {
-    ...texts('note', 'priority', 'read', 'archive', 'snooze', 'due', 'stage', 'dismissedAt'),
+    ...texts('note', 'priority', 'read', 'archive', 'snooze', 'stage', 'dismissedAt'),
+    due: isTime,
     addressed: recordOf(isText),
     followLog: listOf(isText),
-    beforeLog: shape({}, texts('due', 'dismissedAt')),
+    beforeLog: shape({}, { due: isTime, ...texts('dismissedAt') }),
   }
 
 const only =
@@ -88,6 +92,12 @@ const only =
           )
         : undefined
 
+// The pages take a missing field for unknown, but not a null one.
+const item: Reader = (v) =>
+    isItem(v) ? Object.fromEntries(Object.entries(v as object).filter(([, value]) => value !== null)) : undefined,
+  goal: Reader = (v) =>
+    isObject(v) && isText(v.title) && isText(v.date) ? { ...v, done: v.done === true } : undefined
+
 const program: Reader = (v) =>
     isObject(v) && isText(v.name) && Array.isArray(v.orgs) && Array.isArray(v.dates)
       ? { ...v, orgs: v.orgs.filter(isOrg), dates: v.dates.filter(isDate) }
@@ -114,14 +124,14 @@ const readers: Record<keyof Prefs, Reader> = {
   follow: list(only(isText)),
   organizationWatchlist: list(only(isText)),
   views: list(only(shape(texts('name', 'url')))),
-  saved: list(only(isItem)),
-  goals: list(only(shape(texts('title', 'date')))),
+  saved: list(item),
+  goals: list(goal),
   journey,
   layout: only(isText),
   shortcuts: only((v) => typeof v === 'boolean'),
   goal: only(isText),
   collapsed: only((v) => typeof v === 'boolean'),
-  ideas: list(only(isItem)),
+  ideas: list(item),
   columns: list(only(isText)),
 }
 

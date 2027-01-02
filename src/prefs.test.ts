@@ -111,4 +111,32 @@ describe('saved preferences', () => {
     ]
     expect(readPrefs(JSON.stringify({ saved: [...damaged, valid] }))).toEqual({ saved: [valid] })
   })
+  it('drops the null fields of a saved item', () => {
+    const [item] = seed(Date.parse('2026-12-18T12:00:00Z'))
+    const stored = { saved: [{ ...item, review: null, body: null, threads: null }] }
+    const [read] = readPrefs(JSON.stringify(stored)).saved!
+    expect(read).toMatchObject({ id: item.id })
+    for (const field of ['review', 'body', 'threads']) expect(read).not.toHaveProperty(field)
+  })
+  it('leaves out a saved item with damaged threads or checks, and keeps the others', () => {
+    const [item] = seed(Date.parse('2026-12-18T12:00:00Z'))
+    const valid = { ...item, threads: 1, checks: [{ name: 'Tests', state: 'SUCCESS' }] }
+    const damaged = [
+      { ...valid, threads: { broken: true } },
+      { ...valid, checks: [{ name: 'Tests', state: {} }] },
+      { ...valid, checks: [{ name: {}, state: 'SUCCESS' }] },
+    ]
+    expect(readPrefs(JSON.stringify({ saved: [...damaged, valid] }))).toEqual({ saved: [valid] })
+  })
+  it('leaves out a reminder date that is not a date, and keeps the note', () => {
+    const stored = { meta: { a: { note: 'Keep this', due: 'broken', beforeLog: { due: 'broken' } } } }
+    expect(readPrefs(JSON.stringify(stored))).toEqual({ meta: { a: { note: 'Keep this' } } })
+  })
+  it('counts a goal as done only when done is true', () => {
+    const goals = [
+      { title: 'A', date: '', done: 'false' },
+      { title: 'B', date: '', done: true },
+    ]
+    expect(readPrefs(JSON.stringify({ goals })).goals).toEqual([{ ...goals[0], done: false }, goals[1]])
+  })
 })
