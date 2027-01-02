@@ -31,6 +31,7 @@ import './focus.css'
 import { Tour } from './Tour'
 import { seed } from './demo'
 import { ago, days } from './engine'
+import { readPrefs } from './prefs'
 import type { Item, Prefs } from './types'
 
 type Session = {
@@ -75,9 +76,7 @@ function App() {
   const [s, session] = useState<Session>({}),
     [error, fail] = useState(''),
     [loaded, ready] = useState(local)
-  const [prefs, setPrefs] = useState<Prefs>(() =>
-    local ? JSON.parse(localStorage.getItem(key) || '{}') : {},
-  )
+  const [prefs, setPrefs] = useState<Prefs>(() => (local ? readPrefs(localStorage.getItem(key)) : {}))
   const current = useRef(prefs),
     saves = useRef(Promise.resolve()),
     syncLock = useRef(false),
